@@ -1,14 +1,15 @@
 # astro-theme-sextans
 
-An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro 7**.
+**English** | [简体中文](./README.zh-CN.md)
 
-**Sextans** — 午夜古金铜版画观星台与交互星盘风格的 Astro 7 个人博客模板（零前端框架运行时，单文件配置，内置中英双语）。
+An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro 7** — zero frontend framework runtime, single-file TypeScript configuration, DIY constellations, and built-in EN/ZH localization.
 
 ## Highlights
 
-- **Interactive Astrolabe Homepage**: Two sculpted SVG constellations (*Notes* & *Forge*) driven automatically by your Markdown/MDX posts and projects, with dormant star slots and hover-to-link highlighting.
-- **Responsive Mobile Telescope**: Clean vertical single-constellation viewport below `900px` with tap-to-focus stars.
-- **Zero Frontend Framework Runtime**: Pure Astro + semantic CSS + SVG, paired with Astro 7 `ClientRouter`, zero-idle-CPU star-streak `<canvas>`, and GSAP `DrawSVG` constellation choreography.
+- **Interactive Astrolabe Homepage**: Two sculpted SVG constellations (*Notes* & *Forge*) driven automatically by your Markdown/MDX posts and projects, with hollow dormant star sockets and hover-to-link highlighting.
+- **Presets & DIY Constellations**: Pick from 6 built-in classical constellations (`cassiopeia`, `dipper`, `lyra`, `cygnus`, `delphinus`, `sextans`) or plot your own custom `stars` & `edges` on a simple `0..100` grid.
+- **Responsive Mobile Telescope**: Clean vertical single-constellation viewport below `900px` with tap-to-focus stars (auto-projected from desktop coordinates).
+- **Zero Frontend Framework Runtime**: Pure Astro + semantic CSS + SVG, paired with Astro 7 `ClientRouter`, zero-idle-CPU star-streak `<canvas>`, and GSAP `DrawSVG` choreography.
 - **Single-File Configuration (`sextans.config.ts`)**: Strongly typed with `defineSextansConfig()` — customize branding, `en` / `zh` UI language, constellations, projects, `/about/` stack table, changelog, and optional Waline comments in one place.
 - **Editorial Reading Experience**: Calm single-column serif typography, margin sidenotes, MDX `<Callout />` blocks, RSS feed, sitemap, and instant client-side archive search.
 
@@ -17,7 +18,6 @@ An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro
 Requires **Node.js >= 20** and **pnpm** (or npm).
 
 ```bash
-# Use directly as an Astro template
 pnpm create astro -- --template KoishiVI2035/astro-theme-sextans
 cd <your-project>
 pnpm install
@@ -38,13 +38,40 @@ export default defineSextansConfig({
     lang: 'en', // 'en' | 'zh' — switches all built-in UI labels
   },
   constellations: {
-    // Pick a preset ('cassiopeia' | 'dipper' | 'lyra' | 'cygnus' | 'delphinus' | 'sextans')
+    // Pick a built-in preset ('cassiopeia' | 'dipper' | 'lyra' | 'cygnus' | 'delphinus' | 'sextans')
     // or pass custom `stars` (0..100 grid) and `edges` to DIY any constellation shape:
-    notes: { short: 'Notes', label: 'Notes · Essays & Logs', latin: 'CASSIOPEIA', color: '#8cc4f0', preset: 'cassiopeia' },
-    forge: { short: 'Forge', label: 'Forge · Tools & Builds', latin: 'URSA MAJOR', color: '#e5c47c', preset: 'dipper' },
+    notes: {
+      short: 'Notes',
+      label: 'Notes · Essays & Logs',
+      latin: 'CASSIOPEIA',
+      color: '#8cc4f0',
+      preset: 'cassiopeia',
+    },
+    forge: {
+      short: 'Forge',
+      label: 'Forge · Tools & Builds',
+      latin: 'URSA MAJOR',
+      color: '#e5c47c',
+      preset: 'dipper',
+    },
   },
   // profile, projects, about, features, comments...
 });
+```
+
+### DIY Constellation Coordinates
+
+Override `preset` with `stars` (`[x, y]` in `0..100`) and `edges` (0-based index pairs). Both desktop wings and the mobile telescope view project automatically:
+
+```ts
+notes: {
+  short: 'Notes',
+  label: 'Notes · Essays & Logs',
+  latin: 'CUSTOM SKY',
+  color: '#8cc4f0',
+  stars: [[10, 45], [34, 22], [58, 52], [86, 28]],
+  edges: [[0, 1], [1, 2], [2, 3]],
+}
 ```
 
 ### Writing Posts
@@ -67,7 +94,7 @@ draft: false
 
 ### Optional Comments (Waline)
 
-Copy `.env.example` to `.env` and set `PUBLIC_WALINE_URL` (or configure `comments.walineUrl` in `sextans.config.ts`). When left empty, the comment block is omitted cleanly.
+Copy `.env.example` to `.env` and set `PUBLIC_WALINE_URL` (or configure `comments.walineUrl` in `sextans.config.ts`). When left empty, the comment section is omitted cleanly.
 
 ## Commands
 
@@ -80,7 +107,7 @@ Copy `.env.example` to `.env` and set `PUBLIC_WALINE_URL` (or configure `comment
 
 ## Deployment
 
-Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. Remember to set `SITE_URL` in your hosting environment variables for canonical links, RSS, and sitemap generation.
+Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. Set `SITE_URL` in your hosting environment variables for canonical links, RSS, and sitemap generation.
 
 ## License
 
