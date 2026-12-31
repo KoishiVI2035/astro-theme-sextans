@@ -1,0 +1,53 @@
+---
+// Default neutral Sextans emblem: a classical 60-degree astronomical sextant arc + Polaris 4-point star.
+// Replace this component (and public/favicon.svg) with your own crest anytime.
+interface Props {
+  size?: number;
+  variant?: 'dual' | 'mono';
+  class?: string;
+}
+
+const { size = 32, variant = 'dual', class: className = '' } = Astro.props;
+const strokePrimary = variant === 'dual' ? '#f3efe6' : 'currentColor';
+const accent = variant === 'dual' ? '#e5c47c' : 'currentColor';
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  fill="none"
+  class={className}
+  aria-hidden="true"
+>
+  <!-- Broken celestial outer ring -->
+  <path
+    d="M17.5 14.5 A25 25 0 1 0 46.5 14.5"
+    stroke={accent}
+    stroke-width="2"
+    stroke-linecap="round"
+    opacity="0.72"
+  />
+  <!-- Classical 60-degree astronomical sextant frame & graduated lower arc -->
+  <path
+    d="M32 16 L17 44 A24 24 0 0 0 47 44 Z"
+    stroke={strokePrimary}
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <!-- Central index arm -->
+  <line
+    x1="32"
+    y1="16"
+    x2="32"
+    y2="46.5"
+    stroke={accent}
+    stroke-width="2"
+    stroke-linecap="round"
+  />
+  <!-- Suspended Polaris star above the pivot -->
+  <path
+    d="M32 4.5 Q32 10.5 38 10.5 Q32 10.5 32 16.5 Q32 10.5 26 10.5 Q32 10.5 32 4.5 Z"
+    fill={accent}
+  />
+</svg>

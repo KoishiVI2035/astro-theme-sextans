@@ -1,0 +1,257 @@
+---
+// Base HTML shell: Astro 7 ClientRouter + Dynamic Star-Origin Zoom + Zero-Idle-CPU Canvas Star-Warp + GSAP subpage entrance.
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import CrestLogo from '../components/CrestLogo.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+  hideFooter?: boolean;
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = config.site.description,
+  hideFooter = false,
+  bodyClass = '',
+} = Astro.props;
+
+const ui = getUI(config.site.lang);
+const baseTitle = config.site.subtitle
+  ? `${config.site.title} · ${config.site.subtitle}`
+  : config.site.title;
+const fullTitle = title ? `${title} · ${config.site.title}` : baseTitle;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? config.site.url ?? Astro.url.origin).href;
+const starWarpEnabled = config.features.starWarp;
+---
+
+<!doctype html>
+<html lang={ui.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#040812" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title={config.site.title} href="/rss.xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <ClientRouter />
+  </head>
+  <body class={bodyClass} data-star-warp={starWarpEnabled ? '1' : '0'}>
+    {
+      starWarpEnabled && (
+        <>
+          <canvas
+            class="star-warp-canvas"
+            id="starWarpCanvas"
+            transition:persist="star-warp-canvas"
+            aria-hidden="true"
+          />
+          <div class="star-warp" id="starWarp" transition:persist="star-warp" aria-hidden="true">
+            <svg class="star-warp__svg" viewBox="0 0 600 600" fill="none">
+              <circle cx="300" cy="300" r="240" stroke="rgba(229,196,124,0.34)" stroke-width="1" stroke-dasharray="3 9" />
+              <circle cx="300" cy="300" r="185" stroke="rgba(140,196,240,0.28)" stroke-width="0.9" />
+              <ellipse cx="300" cy="300" rx="260" ry="86" transform="rotate(-18 300 300)" stroke="rgba(229,196,124,0.24)" stroke-width="0.9" />
+              <path d="M300 282 Q300 300 318 300 Q300 300 300 318 Q300 300 282 300 Q300 300 300 282 Z" fill="rgba(229,196,124,0.55)" />
+            </svg>
+          </div>
+        </>
+      )
+    }
+
+    <slot />
+
+    {
+      !hideFooter && (
+        <footer class="site-footer">
+          <div class="site-footer__inner">
+            <a class="site-footer__brand" href="/">
+              <CrestLogo size={20} variant="mono" />
+              <span>{baseTitle}</span>
+            </a>
+            <div class="site-footer__links">
+              <a href="/blog/">{ui.nav.archive}</a>
+              <a href="/projects/">{ui.nav.projects}</a>
+              <a href="/about/">{ui.nav.about}</a>
+              {config.profile.links.map((link) => (
+                <a
+                  href={link.href}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noopener noreferrer' : undefined}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </footer>
+      )
+    }
+
+    <script>
+      import { gsap } from 'gsap';
+
+      const win = window as unknown as {
+        __celestialEngineBound?: boolean;
+        __warpOrigin?: { x: number; y: number };
+      };
+
+      function fireStarWarpCanvas(ox: number, oy: number, reverse: boolean) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = document.getElementById('starWarpCanvas') as HTMLCanvasElement | null;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const maxR = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy));
+        const stars = Array.from({ length: 58 }, (_, i) => {
+          const angle = (Math.PI * 2 * i) / 58 + (Math.random() - 0.5) * 0.25;
+          const baseDist = 24 + Math.random() * (maxR * 0.55);
+          const speed = 120 + Math.random() * 260;
+          const gold = i % 3 !== 0;
+          return {
+            cos: Math.cos(angle),
+            sin: Math.sin(angle),
+            baseDist,
+            speed,
+            width: 0.7 + Math.random() * 1.1,
+            color: gold ? '229, 196, 124' : '156, 206, 248',
+          };
+        });
+
+        const duration = 560;
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const alphaEnv = Math.sin(t * Math.PI);
+
+          ctx.clearRect(0, 0, w, h);
+
+          for (const s of stars) {
+            const travel = s.speed * ease;
+            const d1 = reverse ? Math.max(8, s.baseDist + s.speed - travel) : s.baseDist + travel;
+            const streakLen = (14 + s.speed * 0.16) * alphaEnv;
+            const d0 = Math.max(4, d1 - streakLen);
+
+            const x0 = ox + s.cos * d0;
+            const y0 = oy + s.sin * d0;
+            const x1 = ox + s.cos * d1;
+            const y1 = oy + s.sin * d1;
+
+            const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+            grad.addColorStop(0, `rgba(${s.color}, 0)`);
+            grad.addColorStop(1, `rgba(${s.color}, ${(0.58 * alphaEnv).toFixed(3)})`);
+
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = s.width;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+
+          if (t < 1) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, w, h);
+        };
+
+        requestAnimationFrame(tick);
+      }
+
+      function animateSubpageEntrance() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (document.getElementById('astrolabeData')) return;
+
+        const targets = document.querySelectorAll(
+          '.page-head, .article-head, .archive-controls, .year-group, .proj-item, .about-section, .reading-aside, .prose',
+        );
+        if (targets.length === 0) return;
+
+        gsap.fromTo(
+          targets,
+          { opacity: 0, y: 14 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.46,
+            stagger: 0.05,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+
+      if (!win.__celestialEngineBound) {
+        win.__celestialEngineBound = true;
+        win.__warpOrigin = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let warpTimer: number | undefined;
+
+        document.addEventListener(
+          'pointerdown',
+          (e) => {
+            const target = e.target as Element | null;
+            if (!target?.closest('a[href]')) return;
+            win.__warpOrigin = { x: e.clientX, y: e.clientY };
+            document.documentElement.style.setProperty('--warp-x', `${e.clientX}px`);
+            document.documentElement.style.setProperty('--warp-y', `${e.clientY}px`);
+          },
+          { capture: true },
+        );
+
+        document.addEventListener('astro:before-preparation', (ev) => {
+          if (document.body.dataset.starWarp !== '1') return;
+          const direction = (ev as unknown as { direction?: string }).direction;
+          const reverse = direction === 'back';
+          const origin = win.__warpOrigin ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+          fireStarWarpCanvas(origin.x, origin.y, reverse);
+
+          const warp = document.getElementById('starWarp');
+          if (warp) {
+            window.clearTimeout(warpTimer);
+            warp.style.setProperty('--ring-x', `${origin.x}px`);
+            warp.style.setProperty('--ring-y', `${origin.y}px`);
+            warp.classList.remove('is-warping');
+            void warp.offsetWidth;
+            warp.classList.add('is-warping');
+          }
+        });
+
+        document.addEventListener('astro:page-load', () => {
+          const warp = document.getElementById('starWarp');
+          if (warp) {
+            warpTimer = window.setTimeout(() => {
+              warp.classList.remove('is-warping');
+            }, 580);
+          }
+          animateSubpageEntrance();
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+---
+// Shared subpage top header with shared-element crest transition.
+import CrestLogo from './CrestLogo.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+
+interface Props {
+  active?: 'blog' | 'projects' | 'about';
+  backHref?: string;
+  backLabel?: string;
+}
+
+const ui = getUI(config.site.lang);
+const { active, backHref = '/', backLabel = ui.nav.backHome } = Astro.props;
+---
+
+<header class="sub-header" transition:name="sub-header">
+  <div class="sub-header__inner">
+    <a class="sub-header__brand" href={backHref}>
+      <span class="sub-header__crest" transition:name="sextans-crest">
+        <CrestLogo size={26} variant="dual" />
+      </span>
+      <span class="sub-header__title">{config.site.title}</span>
+      {config.site.subtitle && <span class="sub-header__ch">{config.site.subtitle}</span>}
+      {backHref !== '/' && <span class="sub-header__crumb">· {backLabel}</span>}
+    </a>
+
+    <nav class="sub-header__nav" aria-label="Main navigation">
+      <a href="/" class="sub-header__link">{ui.nav.sky}</a>
+      <a href="/blog/" class:list={['sub-header__link', { 'is-active': active === 'blog' }]}>
+        {ui.nav.archive}
+      </a>
+      <a href="/projects/" class:list={['sub-header__link', { 'is-active': active === 'projects' }]}>
+        {ui.nav.projects}
+      </a>
+      <a href="/about/" class:list={['sub-header__link', { 'is-active': active === 'about' }]}>
+        {ui.nav.about}
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .sub-header__crest {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sub-header__ch {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    opacity: 0.9;
+  }
+</style>

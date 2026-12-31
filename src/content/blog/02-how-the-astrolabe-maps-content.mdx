@@ -1,0 +1,30 @@
+---
+title: How the Astrolabe Maps Your Writing
+description: Why Sextans uses fixed constellation silhouettes with dormant slots instead of a chaotic force-directed graph.
+pubDate: '2026-12-12'
+tags: ['Design', 'SVG', 'Astrolabe']
+minutes: 3
+affinity: notes
+featured: true
+sidenote: 'Named after Sextans—the astronomical sextant constellation introduced by Johannes Hevelius in 1687 to honor the observatory instrument he used to chart the sky.'
+---
+
+Many interactive graph blogs fall into the same trap: with two posts the canvas looks empty, and with two hundred posts it collapses into an unreadable hairball.
+
+Sextans takes a quieter approach borrowed from classical star charts:
+
+1. **Two fixed silhouettes (7 slots each)**: The left arc (*Notes*) and the right hourglass (*Forge*) always keep their engraved proportions.
+2. **Dormant slots stay dim**: Unfilled slots render as subtle faint stars rather than broken placeholders, so a brand-new site still feels complete on day one.
+3. **Automatic deduplication**: When a project in `sextans.config.ts` sets `articleSlug`, the project and its write-up merge into a single glowing star instead of appearing twice.
+4. **Full chronological archive**: Once you outgrow the homepage stars, `/blog/` holds every article by year with instant client-side search and domain filters.
+
+## Frontmatter Controls
+
+Add `affinity` and `featured` to any Markdown or MDX file inside `src/content/blog/`:
+
+```yaml
+affinity: notes   # 'notes' (left sky) or 'forge' (right sky)
+featured: true    # prioritizes this post near the alpha star
+sidenote: '...'   # optional margin note beside the article
+draft: false      # set true to exclude from build, archive, and RSS
+```

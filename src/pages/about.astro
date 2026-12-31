@@ -1,0 +1,265 @@
+---
+// About page (/about/): concise identity header + site technical stack table + changelog.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import CrestLogo from '../components/CrestLogo.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+
+const ui = getUI(config.site.lang);
+const eyebrow = config.site.subtitle ? `${config.site.subtitle} · ${ui.about.eyebrow}` : ui.about.eyebrow;
+---
+
+<BaseLayout title={ui.about.title} description={`${config.profile.name} — ${config.profile.role}`}>
+  <SiteHeader active="about" />
+
+  <main class="page-shell about-shell">
+    <header class="page-head">
+      <div class="about-hero">
+        <div class="about-crest">
+          <CrestLogo size={42} variant="dual" />
+        </div>
+        <div>
+          <span class="page-head__eyebrow">{eyebrow}</span>
+          <h1 class="page-head__title">{config.profile.name}</h1>
+          <p class="about-role">{config.profile.role}</p>
+          <p class="page-head__desc">{config.profile.bio}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="about-grid">
+      {config.about.stack.length > 0 && (
+        <section class="about-section">
+          <div class="section-head">
+            <h2>{ui.about.stackHeading}</h2>
+            <span>{ui.about.stackSub}</span>
+          </div>
+
+          <table class="stack-table">
+            <thead>
+              <tr>
+                <th>{ui.about.colItem}</th>
+                <th>{ui.about.colSolution}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {config.about.stack.map((row) => (
+                <tr>
+                  <td class="stack-table__key">{row.item}</td>
+                  <td class="stack-table__val">
+                    {row.href ? (
+                      <a href={row.href} target="_blank" rel="noopener noreferrer">
+                        {row.solution}
+                      </a>
+                    ) : (
+                      row.solution
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {config.about.changelog.length > 0 && (
+        <section class="about-section">
+          <div class="section-head">
+            <h2>{ui.about.changelogHeading}</h2>
+            <span>{ui.about.changelogSub}</span>
+          </div>
+
+          <ol class="changelog-list">
+            {config.about.changelog.map((entry) => (
+              <li class="changelog-row">
+                <time class="changelog-row__date">{entry.date}</time>
+                <p class="changelog-row__note">{entry.note}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section class="about-section">
+        <div class="section-head">
+          <h2>{ui.about.linksHeading}</h2>
+          <span>{ui.about.linksSub}</span>
+        </div>
+        <div class="about-links">
+          {config.profile.links.map((link) => (
+            <a
+              href={link.href}
+              target={link.external ? '_blank' : undefined}
+              rel={link.external ? 'noopener noreferrer' : undefined}
+            >
+              {link.label}{link.external ? ' ↗' : ''}
+            </a>
+          ))}
+          <a href="/blog/">{ui.nav.archive} →</a>
+          <a href="/projects/">{ui.nav.projects} →</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <style>
+    .about-shell {
+      max-width: 780px;
+    }
+
+    .about-hero {
+      display: flex;
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    .about-crest {
+      width: 68px;
+      height: 68px;
+      border: 1px solid rgba(229, 196, 124, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+    }
+
+    .about-role {
+      margin: 6px 0 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+    }
+
+    .about-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+    }
+
+    .section-head span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--ink-dim);
+    }
+
+    .stack-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1px solid var(--rule-gold);
+    }
+
+    .stack-table th {
+      padding: 11px 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--ink-dim);
+      background: rgba(229, 196, 124, 0.05);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .stack-table td {
+      padding: 13px 12px;
+      font-size: 14.5px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+
+    .stack-table__key {
+      width: 140px;
+      color: var(--ink-muted);
+    }
+
+    .stack-table__val {
+      color: var(--ink-strong);
+    }
+
+    .stack-table__val a {
+      color: var(--moon);
+      border-bottom: 1px solid rgba(140, 196, 240, 0.3);
+      padding-bottom: 1px;
+    }
+
+    .stack-table__val a:hover {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    .changelog-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .changelog-row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 12px 20px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--rule);
+      align-items: baseline;
+    }
+
+    .changelog-row__date {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--gold);
+    }
+
+    .changelog-row__note {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--ink-body);
+    }
+
+    .about-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 14.5px;
+    }
+
+    .about-links a {
+      color: var(--gold);
+    }
+
+    @media (max-width: 600px) {
+      .about-hero {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .stack-table__key {
+        width: 100px;
+      }
+
+      .changelog-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</BaseLayout>

@@ -1,0 +1,1947 @@
+---
+// Homepage: Desktop panoramic astrolabe + Mobile single-constellation telescope + Optional first-visit intro.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CrestLogo from '../components/CrestLogo.astro';
+import EtchedSkyline from '../components/EtchedSkyline.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+import { buildConstellations, type ConstellationGraph } from '../data/astrolabe';
+
+const ui = getUI(config.site.lang);
+const allPosts = (await getCollection('blog')).filter((p) => !p.data.draft);
+const { notes, forge } = buildConstellations(allPosts);
+
+const totalPostCount = allPosts.length;
+const totalProjectCount = config.projects.length;
+const defaultDomain = notes.litCount > 0 ? 'notes' : 'forge';
+const introWord = config.site.subtitle
+  ? `${config.site.title.toUpperCase()} · ${config.site.subtitle}`
+  : config.site.title.toUpperCase();
+
+function buildEdgeLines(graph: ConstellationGraph) {
+  return graph.edges.map(([a, b]) => {
+    const sa = graph.slots[a];
+    const sb = graph.slots[b];
+    const bothLit = Boolean(sa.item && sb.item);
+    return {
+      x1: sa.dx,
+      y1: sa.dy,
+      x2: sb.dx,
+      y2: sb.dy,
+      bothLit,
+    };
+  });
+}
+
+function starFlarePath(x: number, y: number, r: number): string {
+  return `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Z`;
+}
+
+const notesEdges = buildEdgeLines(notes);
+const forgeEdges = buildEdgeLines(forge);
+
+const clientPayload = JSON.stringify({
+  defaultDomain,
+  totalPostCount,
+  totalProjectCount,
+  domains: { notes, forge },
+  labels: {
+    litProgress: {
+      notes: ui.home.litProgress(notes.litCount, notes.slots.length),
+      forge: ui.home.litProgress(forge.litCount, forge.slots.length),
+    },
+    dormantMeta: {
+      notes: ui.home.dormantMeta(notes.meta.short),
+      forge: ui.home.dormantMeta(forge.meta.short),
+    },
+    dormantTitle: ui.home.dormantTitle,
+    dormantHint: ui.home.dormantHint,
+    starClickHint: ui.home.starClickHint,
+    emptyNotes: ui.home.emptyNotes,
+    allPostsLink: ui.home.allPostsLink(totalPostCount),
+    allProjectsLink: ui.home.allProjectsLink(totalProjectCount),
+    mobileEmptyTitle: ui.home.mobileEmptyTitle,
+  },
+});
+---
+
+<BaseLayout hideFooter={true} bodyClass="home-body">
+  {
+    config.features.intro && (
+      <>
+        <div class="intro-veil" id="introVeil" aria-hidden="true">
+          <div class="intro-veil__center">
+            <svg class="intro-veil__ring" width="152" height="152" viewBox="0 0 152 152" fill="none">
+              <circle cx="76" cy="76" r="68" stroke="rgba(229,196,124,0.22)" stroke-width="1" stroke-dasharray="3 7" />
+              <circle class="intro-ring-draw" cx="76" cy="76" r="56" stroke="#e5c47c" stroke-width="1.2" />
+            </svg>
+            <div class="intro-veil__crest">
+              <CrestLogo size={54} variant="dual" />
+            </div>
+            <span class="intro-veil__word">{introWord}</span>
+          </div>
+        </div>
+
+        <script is:inline>
+          (function () {
+            var veil = document.getElementById('introVeil');
+            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var seen = false;
+            try {
+              seen = sessionStorage.getItem('sextans_intro_seen') === '1';
+            } catch (e) {}
+            if (!veil) return;
+            if (seen || reduced) {
+              veil.style.display = 'none';
+            } else {
+              veil.classList.add('is-active');
+            }
+          })();
+        </script>
+      </>
+    )
+  }
+
+  <!-- ======================== DESKTOP PANORAMIC ASTROLABE ======================== -->
+  <div class="desktop-stage" id="desktopStage">
+    <EtchedSkyline variant="desktop" />
+
+    <div class="stage-frame" aria-hidden="true">
+      <span class="stage-frame__corner stage-frame__corner--tl"></span>
+      <span class="stage-frame__corner stage-frame__corner--tr"></span>
+      <span class="stage-frame__corner stage-frame__corner--bl"></span>
+      <span class="stage-frame__corner stage-frame__corner--br"></span>
+    </div>
+
+    <svg class="sky-canvas" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid meet" fill="none">
+      <defs>
+        <radialGradient id="glowForge" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#f6e6bc" stop-opacity="0.72" />
+          <stop offset="35%" stop-color={forge.meta.color} stop-opacity="0.28" />
+          <stop offset="100%" stop-color={forge.meta.color} stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="glowNotes" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#dff0ff" stop-opacity="0.72" />
+          <stop offset="35%" stop-color={notes.meta.color} stop-opacity="0.28" />
+          <stop offset="100%" stop-color={notes.meta.color} stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <g aria-hidden="true">
+        <circle cx="720" cy="600" r="535" stroke="rgba(229,196,124,0.12)" stroke-width="1" />
+        <circle cx="720" cy="600" r="512" stroke="rgba(229,196,124,0.07)" stroke-width="1" stroke-dasharray="2 9" />
+        <circle cx="720" cy="600" r="365" stroke="rgba(229,196,124,0.08)" stroke-width="1" />
+        <ellipse cx="720" cy="390" rx="515" ry="128" transform="rotate(-6 720 390)" stroke="rgba(180,206,238,0.06)" stroke-width="1" />
+
+        <g fill-opacity="0.45">
+          <circle cx="194" cy="148" r="1.2" fill="#d9e3f5" />
+          <circle cx="246" cy="118" r="1.5" fill="#f5e6c4" />
+          <circle cx="292" cy="162" r="1" fill="#d9e3f5" />
+          <circle cx="564" cy="134" r="1.1" fill="#d9e3f5" />
+          <circle cx="642" cy="108" r="1.3" fill="#f5e6c4" />
+          <circle cx="798" cy="112" r="1.3" fill="#f5e6c4" />
+          <circle cx="872" cy="144" r="1" fill="#d9e3f5" />
+          <circle cx="1224" cy="146" r="1.4" fill="#f5e6c4" />
+          <circle cx="1286" cy="196" r="1.1" fill="#d9e3f5" />
+          <circle cx="1298" cy="412" r="1.2" fill="#d9e3f5" />
+          <circle cx="592" cy="436" r="1.1" fill="#d9e3f5" />
+          <circle cx="848" cy="444" r="1.1" fill="#f5e6c4" />
+          <circle cx="210" cy="462" r="1.1" fill="#d9e3f5" />
+        </g>
+
+        <line x1="720" y1="242" x2="520" y2="340" stroke="rgba(140,196,240,0.16)" stroke-width="0.9" stroke-dasharray="2 7" />
+        <line x1="720" y1="242" x2="962" y2="274" stroke="rgba(229,196,124,0.2)" stroke-width="0.9" stroke-dasharray="2 7" />
+      </g>
+
+      <g class="svg-origin" data-open-drawer role="button" tabindex="0" aria-label={ui.nav.drawerBtn}>
+        <circle cx="720" cy="242" r="32" fill="url(#glowForge)" opacity="0.65" />
+        <circle cx="720" cy="242" r="22" stroke="rgba(229,196,124,0.22)" stroke-width="0.9" stroke-dasharray="2 4" />
+        <line x1="720" y1="202" x2="720" y2="282" stroke="rgba(229,196,124,0.34)" stroke-width="0.9" />
+        <line x1="688" y1="242" x2="752" y2="242" stroke="rgba(229,196,124,0.34)" stroke-width="0.9" />
+        <path d={starFlarePath(720, 242, 13)} fill="#e5c47c" />
+        <circle cx="720" cy="242" r="2.6" fill="#ffffff" />
+        <text x="720" y="302" text-anchor="middle" class="svg-origin__title">{ui.home.originTitle}</text>
+        <text x="720" y="319" text-anchor="middle" class="svg-origin__sub">{config.profile.name}</text>
+      </g>
+
+      <!-- Left Constellation (Notes) -->
+      <g class="const-group" data-domain-group="notes">
+        <g
+          class:list={['svg-domain-btn', { 'is-active': defaultDomain === 'notes' }]}
+          data-domain-btn="notes"
+          role="button"
+          tabindex="0"
+          aria-label={notes.meta.label}
+        >
+          <rect x={notes.labelX - 110} y={notes.labelY - 26} width="220" height="48" fill="transparent" />
+          <text x={notes.labelX} y={notes.labelY - 6} text-anchor="middle" class="svg-domain__latin">
+            {notes.meta.latin} · {notes.litCount} / {notes.slots.length}
+          </text>
+          <text x={notes.labelX} y={notes.labelY + 14} text-anchor="middle" class="svg-domain__title" fill={notes.meta.color}>
+            {notes.meta.label}
+          </text>
+          <line
+            x1={notes.labelX - 46}
+            y1={notes.labelY + 23}
+            x2={notes.labelX + 46}
+            y2={notes.labelY + 23}
+            stroke={notes.meta.color}
+            stroke-width="1"
+            class="svg-domain__underline"
+          />
+        </g>
+
+        {notesEdges.map((e) => (
+          <line
+            x1={e.x1}
+            y1={e.y1}
+            x2={e.x2}
+            y2={e.y2}
+            stroke={e.bothLit ? notes.meta.color : 'rgba(140,196,240,0.22)'}
+            stroke-opacity={e.bothLit ? '0.68' : '1'}
+            stroke-width={e.bothLit ? '1.25' : '0.9'}
+            stroke-dasharray={e.bothLit ? undefined : '2 6'}
+            class:list={['const-edge', { 'const-edge--lit': e.bothLit }]}
+          />
+        ))}
+
+        {notes.slots.map((slot) =>
+          slot.item ? (
+            <a href={slot.item.href} class="star-link" aria-label={slot.item.title}>
+              <g class="star-node star-node--lit" data-star-id={slot.item.id} data-domain="notes">
+                <circle cx={slot.dx} cy={slot.dy} r="22" fill="transparent" />
+                <circle class="star-node__glow" cx={slot.dx} cy={slot.dy} r="18" fill="url(#glowNotes)" />
+                <circle class="star-node__reticle" cx={slot.dx} cy={slot.dy} r="16" stroke="transparent" stroke-width="0.9" stroke-dasharray="2 3" />
+                <path class="star-node__flare" d={starFlarePath(slot.dx, slot.dy, 10)} fill="#cce6ff" />
+                <circle class="star-node__core" cx={slot.dx} cy={slot.dy} r="2.6" fill="#ffffff" />
+              </g>
+            </a>
+          ) : (
+            <g class="star-node star-node--dormant" data-domain="notes" data-dormant="notes">
+              <circle cx={slot.dx} cy={slot.dy} r="14" fill="transparent" />
+              <path d={starFlarePath(slot.dx, slot.dy, 4.5)} fill="rgba(140,196,240,0.28)" />
+              <circle cx={slot.dx} cy={slot.dy} r="1.4" fill="rgba(180,214,248,0.45)" />
+            </g>
+          ),
+        )}
+      </g>
+
+      <!-- Right Constellation (Forge) -->
+      <g class="const-group" data-domain-group="forge">
+        <g
+          class:list={['svg-domain-btn', { 'is-active': defaultDomain === 'forge' }]}
+          data-domain-btn="forge"
+          role="button"
+          tabindex="0"
+          aria-label={forge.meta.label}
+        >
+          <rect x={forge.labelX - 110} y={forge.labelY - 26} width="220" height="48" fill="transparent" />
+          <text x={forge.labelX} y={forge.labelY - 6} text-anchor="middle" class="svg-domain__latin">
+            {forge.meta.latin} · {forge.litCount} / {forge.slots.length}
+          </text>
+          <text x={forge.labelX} y={forge.labelY + 14} text-anchor="middle" class="svg-domain__title" fill={forge.meta.color}>
+            {forge.meta.label}
+          </text>
+          <line
+            x1={forge.labelX - 46}
+            y1={forge.labelY + 23}
+            x2={forge.labelX + 46}
+            y2={forge.labelY + 23}
+            stroke={forge.meta.color}
+            stroke-width="1"
+            class="svg-domain__underline"
+          />
+        </g>
+
+        {forgeEdges.map((e) => (
+          <line
+            x1={e.x1}
+            y1={e.y1}
+            x2={e.x2}
+            y2={e.y2}
+            stroke={e.bothLit ? forge.meta.color : 'rgba(229,196,124,0.2)'}
+            stroke-opacity={e.bothLit ? '0.7' : '1'}
+            stroke-width={e.bothLit ? '1.25' : '0.9'}
+            stroke-dasharray={e.bothLit ? undefined : '2 6'}
+            class:list={['const-edge', { 'const-edge--lit': e.bothLit }]}
+          />
+        ))}
+
+        {forge.slots.map((slot) =>
+          slot.item ? (
+            <a href={slot.item.href} class="star-link" aria-label={slot.item.title}>
+              <g class="star-node star-node--lit" data-star-id={slot.item.id} data-domain="forge">
+                <circle cx={slot.dx} cy={slot.dy} r="22" fill="transparent" />
+                <circle class="star-node__glow" cx={slot.dx} cy={slot.dy} r="19" fill="url(#glowForge)" />
+                <circle class="star-node__reticle" cx={slot.dx} cy={slot.dy} r="16" stroke="transparent" stroke-width="0.9" stroke-dasharray="2 3" />
+                <path class="star-node__flare" d={starFlarePath(slot.dx, slot.dy, 10.5)} fill="#f3dba2" />
+                <circle class="star-node__core" cx={slot.dx} cy={slot.dy} r="2.7" fill="#ffffff" />
+              </g>
+            </a>
+          ) : (
+            <g class="star-node star-node--dormant" data-domain="forge" data-dormant="forge">
+              <circle cx={slot.dx} cy={slot.dy} r="14" fill="transparent" />
+              <path d={starFlarePath(slot.dx, slot.dy, 4.5)} fill="rgba(229,196,124,0.26)" />
+              <circle cx={slot.dx} cy={slot.dy} r="1.4" fill="rgba(229,196,124,0.42)" />
+            </g>
+          ),
+        )}
+      </g>
+    </svg>
+
+    <div class="star-tooltip" id="starTooltip" aria-hidden="true">
+      <span class="star-tooltip__meta" id="starTooltipMeta"></span>
+      <strong class="star-tooltip__title" id="starTooltipTitle"></strong>
+      <span class="star-tooltip__hint" id="starTooltipHint"></span>
+    </div>
+
+    <div class="desktop-brand">
+      <button
+        type="button"
+        class="crest-btn"
+        transition:name="sextans-crest"
+        data-open-drawer
+        aria-label={ui.nav.drawerBtn}
+      >
+        <CrestLogo size={38} variant="dual" />
+      </button>
+      <div class="desktop-brand__meta">
+        <h1 class="desktop-brand__title">
+          <span>{config.site.title}</span>
+          {config.site.subtitle && <span class="desktop-brand__ch">{config.site.subtitle}</span>}
+        </h1>
+        <p class="desktop-brand__tagline">{config.site.tagline}</p>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      <a href="/blog/">{ui.nav.archive}</a>
+      <a href="/projects/">{ui.nav.projects}</a>
+      <button type="button" class="desktop-nav__drawer-btn" data-open-drawer>
+        {ui.nav.drawerBtn}
+      </button>
+    </nav>
+
+    <aside class="desktop-panel" aria-label="Constellation entries">
+      <div class="desktop-panel__head">
+        <span class="desktop-panel__eyebrow" id="desktopPanelEyebrow">
+          {defaultDomain === 'forge' ? forge.meta.label : notes.meta.label}
+        </span>
+        <span class="desktop-panel__progress" id="desktopPanelProgress">
+          {ui.home.litProgress(
+            defaultDomain === 'forge' ? forge.litCount : notes.litCount,
+            defaultDomain === 'forge' ? forge.slots.length : notes.slots.length,
+          )}
+        </span>
+      </div>
+      <div class="desktop-panel__list" id="desktopPanelList"></div>
+      <div class="desktop-panel__foot">
+        <a id="desktopPanelMore" href="/blog/">{ui.home.allPostsLink(totalPostCount)}</a>
+        <a href="/projects/">{ui.home.allProjectsLink(totalProjectCount)}</a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ======================== MOBILE VERTICAL TELESCOPE ======================== -->
+  <div class="mobile-stage" id="mobileStage">
+    <header class="mobile-header">
+      <button type="button" class="mobile-header__brand" data-open-drawer aria-label={ui.nav.drawerBtn}>
+        <CrestLogo size={26} variant="dual" />
+        <span>{config.site.title}</span>
+        {config.site.subtitle && <span class="mobile-header__ch">{config.site.subtitle}</span>}
+      </button>
+      <nav class="mobile-header__nav" aria-label="Mobile navigation">
+        <a href="/blog/">{ui.nav.archive}</a>
+        <a href="/projects/">{ui.nav.projects}</a>
+        <button type="button" class="mobile-header__about" data-open-drawer>{ui.nav.about}</button>
+      </nav>
+    </header>
+
+    <section class="mobile-sky" aria-label="Mobile constellation view">
+      <EtchedSkyline variant="mobile" />
+
+      <svg class="mobile-sky__svg" viewBox="0 0 390 292" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="mGlowForge" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f6e6bc" stop-opacity="0.72" />
+            <stop offset="40%" stop-color={forge.meta.color} stop-opacity="0.24" />
+            <stop offset="100%" stop-color={forge.meta.color} stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="mGlowNotes" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#dff0ff" stop-opacity="0.72" />
+            <stop offset="40%" stop-color={notes.meta.color} stop-opacity="0.24" />
+            <stop offset="100%" stop-color={notes.meta.color} stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <path d="M24 220 A188 188 0 0 1 366 220" stroke="rgba(229,196,124,0.14)" stroke-width="1" />
+        <path d="M52 224 A156 156 0 0 1 338 224" stroke="rgba(229,196,124,0.08)" stroke-width="1" stroke-dasharray="2 6" />
+        <g id="mobileSkyDynamic"></g>
+      </svg>
+
+      <div class="mobile-sky__hits" id="mobileSkyHits"></div>
+
+      <div class="mobile-sky__caption">
+        <div>
+          <span class="mobile-sky__tag" id="mobileSkyTag">
+            {forge.meta.short} · {ui.home.litProgress(forge.litCount, forge.slots.length)}
+          </span>
+          <strong class="mobile-sky__title" id="mobileSkyTitle">
+            {forge.slots[0]?.item?.title ?? config.site.title}
+          </strong>
+        </div>
+        <span class="mobile-sky__hint">{ui.home.mobileTapHint}</span>
+      </div>
+    </section>
+
+    <section class="mobile-tabs" aria-label="Constellation tabs">
+      <button
+        type="button"
+        class:list={['mobile-tab', { 'is-active': defaultDomain === 'forge' }]}
+        data-mobile-tab="forge"
+        style={`--tab-dot: ${forge.meta.color};`}
+      >
+        <span class="mobile-tab__dot"></span>
+        <span>{forge.meta.short} ({forge.litCount})</span>
+      </button>
+      <button
+        type="button"
+        class:list={['mobile-tab', { 'is-active': defaultDomain === 'notes' }]}
+        data-mobile-tab="notes"
+        style={`--tab-dot: ${notes.meta.color};`}
+      >
+        <span class="mobile-tab__dot"></span>
+        <span>{notes.meta.short} ({notes.litCount})</span>
+      </button>
+    </section>
+
+    <main class="mobile-feed">
+      <div class="mobile-feed__list" id="mobileFeedList"></div>
+      <div class="mobile-feed__actions">
+        <a href="/blog/" class="mobile-action mobile-action--gold">{ui.home.allPostsLink(totalPostCount)}</a>
+        <a href="/projects/" class="mobile-action">{ui.home.allProjectsLink(totalProjectCount)}</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================== OBSERVER DRAWER ======================== -->
+  <div class="drawer-backdrop" id="observerDrawer" hidden>
+    <div class="drawer-backdrop__scrim" data-close-drawer></div>
+    <section class="drawer-sheet" role="dialog" aria-modal="true" aria-label={ui.nav.drawerBtn}>
+      <div class="drawer-sheet__handle" aria-hidden="true"></div>
+      <div class="drawer-sheet__head">
+        <div class="drawer-sheet__id">
+          <div class="drawer-sheet__crest">
+            <CrestLogo size={32} variant="dual" />
+          </div>
+          <div>
+            <h2>{config.profile.name}</h2>
+            <p>{config.profile.role}</p>
+          </div>
+        </div>
+        <button type="button" class="drawer-sheet__close" data-close-drawer>{ui.home.drawerClose}</button>
+      </div>
+
+      <p class="drawer-sheet__bio">{config.profile.bio}</p>
+
+      <div class="drawer-sheet__facts">
+        {config.profile.drawerMeta.map((row) => (
+          <div>
+            <span>{row.k}</span>
+            <strong>{row.v}</strong>
+          </div>
+        ))}
+      </div>
+
+      <div class="drawer-sheet__foot">
+        <a href="/about/">{ui.home.drawerAboutLink}</a>
+        <div class="drawer-sheet__links">
+          {config.profile.links.map((link) => (
+            <a
+              href={link.href}
+              target={link.external ? '_blank' : undefined}
+              rel={link.external ? 'noopener noreferrer' : undefined}
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="application/json" id="astrolabeData" set:html={clientPayload}></script>
+
+  <script>
+    import { gsap } from 'gsap';
+    import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+
+    gsap.registerPlugin(DrawSVGPlugin);
+
+    interface SlotItem {
+      id: string;
+      title: string;
+      date: string;
+      href: string;
+      kindLabel: string;
+    }
+
+    interface SlotClient {
+      slotIndex: number;
+      domain: 'notes' | 'forge';
+      dx: number;
+      dy: number;
+      mx: number;
+      my: number;
+      item: SlotItem | null;
+    }
+
+    interface GraphClient {
+      domain: 'notes' | 'forge';
+      meta: { key: 'notes' | 'forge'; short: string; label: string; color: string };
+      slots: SlotClient[];
+      edges: [number, number][];
+      litCount: number;
+    }
+
+    interface Payload {
+      defaultDomain: 'notes' | 'forge';
+      totalPostCount: number;
+      totalProjectCount: number;
+      domains: Record<'notes' | 'forge', GraphClient>;
+      labels: {
+        litProgress: Record<'notes' | 'forge', string>;
+        dormantMeta: Record<'notes' | 'forge', string>;
+        dormantTitle: string;
+        dormantHint: string;
+        starClickHint: string;
+        emptyNotes: string;
+        allPostsLink: string;
+        allProjectsLink: string;
+        mobileEmptyTitle: string;
+      };
+    }
+
+    const flarePath = (x: number, y: number, r: number) =>
+      `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Z`;
+
+    let homeAbort: AbortController | null = null;
+    let homeGsapCtx: gsap.Context | null = null;
+
+    function initHomePage() {
+      const rawEl = document.getElementById('astrolabeData');
+      if (!rawEl) return;
+
+      homeAbort?.abort();
+      homeGsapCtx?.revert();
+      homeAbort = new AbortController();
+      const { signal } = homeAbort;
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const desktopStage = document.getElementById('desktopStage');
+      const introVeil = document.getElementById('introVeil');
+
+      const playConstellationBloom = (delay = 0.05) => {
+        if (reduceMotion || !desktopStage || window.innerWidth <= 900) return;
+        homeGsapCtx = gsap.context(() => {
+          const tl = gsap.timeline({ delay });
+          tl.from('.const-edge--lit', {
+            drawSVG: '0%',
+            duration: 0.78,
+            stagger: 0.08,
+            ease: 'power2.out',
+          })
+            .from(
+              '.star-node--lit',
+              {
+                scale: 0.3,
+                opacity: 0,
+                transformOrigin: 'center center',
+                duration: 0.56,
+                stagger: 0.08,
+                ease: 'back.out(1.7)',
+              },
+              '-=0.52',
+            )
+            .from(
+              '.desktop-panel',
+              {
+                opacity: 0,
+                y: 14,
+                duration: 0.48,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
+              },
+              '-=0.38',
+            );
+        }, desktopStage);
+      };
+
+      if (introVeil && introVeil.classList.contains('is-active')) {
+        const dismissIntro = () => {
+          if (introVeil.classList.contains('is-leaving')) return;
+          introVeil.classList.add('is-leaving');
+          try {
+            sessionStorage.setItem('sextans_intro_seen', '1');
+          } catch {}
+          playConstellationBloom(0.12);
+          setTimeout(() => {
+            introVeil.style.display = 'none';
+          }, 480);
+        };
+        introVeil.addEventListener('click', dismissIntro, { signal });
+        setTimeout(dismissIntro, 1150);
+      } else {
+        playConstellationBloom(0.06);
+      }
+
+      const payload: Payload = JSON.parse(rawEl.textContent || '{}');
+
+      const drawer = document.getElementById('observerDrawer');
+      const openDrawer = () => {
+        if (!drawer) return;
+        drawer.hidden = false;
+        requestAnimationFrame(() => drawer.classList.add('is-open'));
+      };
+      const closeDrawer = () => {
+        if (!drawer) return;
+        drawer.classList.remove('is-open');
+        setTimeout(() => {
+          drawer.hidden = true;
+        }, 200);
+      };
+      document.querySelectorAll('[data-open-drawer]').forEach((el) => {
+        el.addEventListener('click', openDrawer, { signal });
+        el.addEventListener(
+          'keydown',
+          (e) => {
+            const ke = e as KeyboardEvent;
+            if (ke.key === 'Enter' || ke.key === ' ') {
+              ke.preventDefault();
+              openDrawer();
+            }
+          },
+          { signal },
+        );
+      });
+      document
+        .querySelectorAll('[data-close-drawer]')
+        .forEach((el) => el.addEventListener('click', closeDrawer, { signal }));
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && drawer && !drawer.hidden) closeDrawer();
+        },
+        { signal },
+      );
+
+      if (desktopStage && !reduceMotion) {
+        const layers = Array.from(desktopStage.querySelectorAll<SVGGElement>('[data-parallax]'));
+        desktopStage.addEventListener(
+          'pointermove',
+          (e) => {
+            if (window.innerWidth <= 900) return;
+            const nx = e.clientX / window.innerWidth - 0.5;
+            const ny = e.clientY / window.innerHeight - 0.5;
+            layers.forEach((layer) => {
+              const depth = Number(layer.dataset.parallax || '0');
+              layer.style.transform = `translate(${(-nx * depth * 2).toFixed(2)}px, ${(-ny * depth).toFixed(2)}px)`;
+            });
+          },
+          { signal },
+        );
+      }
+
+      let activeDomain: 'notes' | 'forge' = payload.defaultDomain || 'forge';
+      let hoveredStarId: string | null = null;
+
+      const desktopEyebrow = document.getElementById('desktopPanelEyebrow');
+      const desktopProgress = document.getElementById('desktopPanelProgress');
+      const desktopList = document.getElementById('desktopPanelList');
+      const desktopMore = document.getElementById('desktopPanelMore') as HTMLAnchorElement | null;
+
+      const domainBtns = Array.from(document.querySelectorAll<SVGElement>('[data-domain-btn]'));
+      const domainGroups = Array.from(document.querySelectorAll<SVGGElement>('[data-domain-group]'));
+      const litStarEls = Array.from(document.querySelectorAll<SVGGElement>('.star-node--lit'));
+      const dormantStarEls = Array.from(document.querySelectorAll<SVGGElement>('[data-dormant]'));
+
+      const starTooltip = document.getElementById('starTooltip');
+      const starTooltipMeta = document.getElementById('starTooltipMeta');
+      const starTooltipTitle = document.getElementById('starTooltipTitle');
+      const starTooltipHint = document.getElementById('starTooltipHint');
+
+      const starLookup = new Map<string, { item: SlotItem; color: string; domain: 'notes' | 'forge' }>();
+      (['notes', 'forge'] as const).forEach((dom) => {
+        const graph = payload.domains[dom];
+        graph.slots.forEach((slot) => {
+          if (slot.item) {
+            starLookup.set(slot.item.id, { item: slot.item, color: graph.meta.color, domain: dom });
+          }
+        });
+      });
+
+      function showTooltipAtElement(el: Element, meta: string, title: string, hint: string, color: string) {
+        if (!starTooltip || !starTooltipMeta || !starTooltipTitle || !starTooltipHint || !desktopStage) return;
+        const stageRect = desktopStage.getBoundingClientRect();
+        const targetRect = el.getBoundingClientRect();
+        const cx = targetRect.left + targetRect.width / 2 - stageRect.left;
+        const cy = targetRect.top + targetRect.height / 2 - stageRect.top;
+
+        starTooltipMeta.textContent = meta;
+        starTooltipMeta.style.color = color;
+        starTooltipTitle.textContent = title;
+        starTooltipHint.textContent = hint;
+        starTooltip.style.setProperty('--tip-accent', color);
+
+        const flipLeft = cx > stageRect.width - 310;
+        starTooltip.classList.toggle('is-left', flipLeft);
+        starTooltip.style.left = `${(flipLeft ? cx - 22 : cx + 22).toFixed(1)}px`;
+        starTooltip.style.top = `${Math.max(76, Math.min(stageRect.height - 96, cy)).toFixed(1)}px`;
+        starTooltip.classList.add('is-visible');
+      }
+
+      function hideStarTooltip() {
+        starTooltip?.classList.remove('is-visible');
+      }
+
+      function syncPanelRowHighlight() {
+        if (!desktopList) return;
+        desktopList.querySelectorAll<HTMLAnchorElement>('[data-hover-star]').forEach((row) => {
+          row.classList.toggle('is-star-linked', Boolean(hoveredStarId && row.dataset.hoverStar === hoveredStarId));
+        });
+      }
+
+      function updateDesktopSky() {
+        domainGroups.forEach((grp) => {
+          const isCurrent = grp.dataset.domainGroup === activeDomain;
+          grp.style.opacity = hoveredStarId ? '1' : isCurrent ? '1' : '0.46';
+        });
+
+        litStarEls.forEach((g) => {
+          const id = g.dataset.starId || '';
+          const dom = g.dataset.domain as 'notes' | 'forge';
+          const color = payload.domains[dom].meta.color;
+          const glow = g.querySelector<SVGCircleElement>('.star-node__glow');
+          const reticle = g.querySelector<SVGCircleElement>('.star-node__reticle');
+          const core = g.querySelector<SVGCircleElement>('.star-node__core');
+          if (!glow || !reticle || !core) return;
+
+          if (hoveredStarId) {
+            if (id === hoveredStarId) {
+              g.style.opacity = '1';
+              glow.setAttribute('r', '26');
+              reticle.setAttribute('stroke', color);
+              core.setAttribute('r', '3.8');
+              const info = starLookup.get(id);
+              if (info) {
+                showTooltipAtElement(
+                  core,
+                  `${info.item.kindLabel} · ${info.item.date}`,
+                  info.item.title,
+                  payload.labels.starClickHint,
+                  info.color,
+                );
+              }
+            } else {
+              g.style.opacity = '0.28';
+              glow.setAttribute('r', '14');
+              reticle.setAttribute('stroke', 'transparent');
+              core.setAttribute('r', '2.2');
+            }
+          } else {
+            const isDom = dom === activeDomain;
+            g.style.opacity = isDom ? '1' : '0.62';
+            glow.setAttribute('r', isDom ? '19' : '15');
+            reticle.setAttribute('stroke', 'transparent');
+            core.setAttribute('r', isDom ? '2.7' : '2.3');
+          }
+        });
+
+        if (!hoveredStarId) hideStarTooltip();
+        syncPanelRowHighlight();
+      }
+
+      function renderDesktop() {
+        if (!desktopEyebrow || !desktopProgress || !desktopList || !desktopMore) return;
+        const graph = payload.domains[activeDomain];
+        const litItems = graph.slots.map((s) => s.item).filter((x): x is SlotItem => Boolean(x));
+
+        desktopEyebrow.textContent = graph.meta.label;
+        desktopEyebrow.style.color = graph.meta.color;
+        desktopProgress.textContent = payload.labels.litProgress[activeDomain];
+
+        domainBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.domainBtn === activeDomain);
+        });
+
+        desktopMore.href = activeDomain === 'forge' ? '/projects/' : '/blog/';
+        desktopMore.textContent =
+          activeDomain === 'forge' ? payload.labels.allProjectsLink : payload.labels.allPostsLink;
+
+        if (litItems.length === 0) {
+          desktopList.innerHTML = `<p class="panel-empty">${payload.labels.emptyNotes}</p>`;
+        } else {
+          desktopList.innerHTML = litItems
+            .map(
+              (it) => `
+            <a class="panel-row" href="${it.href}" data-hover-star="${it.id}">
+              <span class="panel-row__title">${it.title}</span>
+              <span class="panel-row__meta">
+                <span>${it.date}</span>
+                <span class="panel-row__kind" style="color: ${graph.meta.color};">${it.kindLabel}</span>
+              </span>
+            </a>`,
+            )
+            .join('');
+
+          desktopList.querySelectorAll<HTMLAnchorElement>('[data-hover-star]').forEach((row) => {
+            row.addEventListener(
+              'pointerenter',
+              () => {
+                hoveredStarId = row.dataset.hoverStar || null;
+                updateDesktopSky();
+              },
+              { signal },
+            );
+            row.addEventListener(
+              'pointerleave',
+              () => {
+                hoveredStarId = null;
+                updateDesktopSky();
+              },
+              { signal },
+            );
+          });
+        }
+
+        updateDesktopSky();
+      }
+
+      domainBtns.forEach((btn) => {
+        const activate = () => {
+          activeDomain = (btn.dataset.domainBtn as 'notes' | 'forge') || 'forge';
+          hoveredStarId = null;
+          renderDesktop();
+          if (!reduceMotion && desktopStage) {
+            const activeLitEdges = desktopStage.querySelectorAll(
+              `[data-domain-group="${activeDomain}"] .const-edge--lit`,
+            );
+            if (activeLitEdges.length > 0) {
+              gsap.fromTo(
+                activeLitEdges,
+                { drawSVG: '0%' },
+                { drawSVG: '100%', duration: 0.62, stagger: 0.08, ease: 'power2.out' },
+              );
+            }
+            const panelRows = desktopStage.querySelectorAll('.panel-row');
+            if (panelRows.length > 0) {
+              gsap.fromTo(
+                panelRows,
+                { opacity: 0, y: 8 },
+                { opacity: 1, y: 0, duration: 0.34, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' },
+              );
+            }
+          }
+        };
+        btn.addEventListener('click', activate, { signal });
+        btn.addEventListener(
+          'keydown',
+          (e) => {
+            const ke = e as KeyboardEvent;
+            if (ke.key === 'Enter' || ke.key === ' ') {
+              ke.preventDefault();
+              activate();
+            }
+          },
+          { signal },
+        );
+      });
+
+      litStarEls.forEach((g) => {
+        g.addEventListener(
+          'pointerenter',
+          () => {
+            hoveredStarId = g.dataset.starId || null;
+            updateDesktopSky();
+          },
+          { signal },
+        );
+        g.addEventListener(
+          'pointerleave',
+          () => {
+            hoveredStarId = null;
+            updateDesktopSky();
+          },
+          { signal },
+        );
+      });
+
+      dormantStarEls.forEach((g) => {
+        g.addEventListener(
+          'pointerenter',
+          () => {
+            const dom = (g.dataset.dormant as 'notes' | 'forge') || 'notes';
+            const meta = payload.domains[dom].meta;
+            const dot = g.querySelector('circle:last-of-type') || g;
+            showTooltipAtElement(
+              dot,
+              payload.labels.dormantMeta[dom],
+              payload.labels.dormantTitle,
+              payload.labels.dormantHint,
+              meta.color,
+            );
+          },
+          { signal },
+        );
+        g.addEventListener(
+          'pointerleave',
+          () => {
+            if (!hoveredStarId) hideStarTooltip();
+          },
+          { signal },
+        );
+      });
+
+      renderDesktop();
+
+      // Mobile single-constellation telescope
+      let mobileDomain: 'notes' | 'forge' = payload.defaultDomain || 'forge';
+      let mobileFocusIdx = 0;
+
+      const mobileTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab]'));
+      const mobileDynamic = document.getElementById('mobileSkyDynamic');
+      const mobileHits = document.getElementById('mobileSkyHits');
+      const mobileTag = document.getElementById('mobileSkyTag');
+      const mobileTitle = document.getElementById('mobileSkyTitle');
+      const mobileFeed = document.getElementById('mobileFeedList');
+
+      function renderMobile() {
+        if (!mobileDynamic || !mobileHits || !mobileTag || !mobileTitle || !mobileFeed) return;
+        const graph = payload.domains[mobileDomain];
+        const color = graph.meta.color;
+        const glowId = mobileDomain === 'forge' ? 'mGlowForge' : 'mGlowNotes';
+        const flareCol = mobileDomain === 'forge' ? '#f3dba2' : '#cce6ff';
+        const litSlots = graph.slots.filter((s) => Boolean(s.item));
+
+        if (mobileFocusIdx >= litSlots.length) mobileFocusIdx = 0;
+
+        mobileTabs.forEach((t) => t.classList.toggle('is-active', t.dataset.mobileTab === mobileDomain));
+        mobileTag.textContent = `${graph.meta.label} · ${payload.labels.litProgress[mobileDomain]}`;
+        mobileTag.style.color = color;
+
+        const edgesSvg = graph.edges
+          .map(([a, b]) => {
+            const sa = graph.slots[a];
+            const sb = graph.slots[b];
+            const bothLit = Boolean(sa.item && sb.item);
+            return `<line x1="${sa.mx}" y1="${sa.my}" x2="${sb.mx}" y2="${sb.my}" stroke="${color}" stroke-opacity="${
+              bothLit ? 0.68 : 0.2
+            }" stroke-width="${bothLit ? 1.2 : 0.85}" ${bothLit ? '' : 'stroke-dasharray="2 5"'} />`;
+          })
+          .join('');
+
+        const focusedSlot = litSlots[mobileFocusIdx] || null;
+
+        const nodesSvg = graph.slots
+          .map((s) => {
+            if (!s.item) {
+              return `
+                <path d="${flarePath(s.mx, s.my, 4)}" fill="${color}" fill-opacity="0.26" />
+                <circle cx="${s.mx}" cy="${s.my}" r="1.2" fill="${color}" fill-opacity="0.45" />
+              `;
+            }
+            const isHit = focusedSlot?.slotIndex === s.slotIndex;
+            return `
+              <circle cx="${s.mx}" cy="${s.my}" r="${isHit ? 20 : 14}" fill="url(#${glowId})" />
+              <circle cx="${s.mx}" cy="${s.my}" r="13" stroke="${isHit ? color : 'transparent'}" stroke-width="0.9" stroke-dasharray="2 3" />
+              <path d="${flarePath(s.mx, s.my, isHit ? 10 : 8)}" fill="${flareCol}" />
+              <circle cx="${s.mx}" cy="${s.my}" r="${isHit ? 3 : 2.2}" fill="#ffffff" />
+            `;
+          })
+          .join('');
+
+        mobileDynamic.innerHTML = `${edgesSvg}${nodesSvg}`;
+
+        mobileHits.innerHTML = litSlots
+          .map(
+            (s, idx) => `
+          <button
+            type="button"
+            class="mobile-sky__hit"
+            data-m-focus="${idx}"
+            aria-label="${s.item!.title}"
+            style="left: ${(s.mx / 390) * 100}%; top: ${(s.my / 292) * 100}%;"
+          ></button>`,
+          )
+          .join('');
+
+        mobileHits.querySelectorAll<HTMLButtonElement>('[data-m-focus]').forEach((b) => {
+          b.addEventListener(
+            'click',
+            () => {
+              mobileFocusIdx = Number(b.dataset.mFocus || '0');
+              renderMobile();
+            },
+            { signal },
+          );
+        });
+
+        if (litSlots.length === 0) {
+          mobileTitle.textContent = payload.labels.mobileEmptyTitle;
+          mobileFeed.innerHTML = `<p class="panel-empty">${payload.labels.emptyNotes}</p>`;
+          return;
+        }
+
+        mobileTitle.textContent = focusedSlot!.item!.title;
+        mobileFeed.innerHTML = litSlots
+          .map((s, idx) => {
+            const it = s.item!;
+            const hit = idx === mobileFocusIdx;
+            return `
+            <div class="mobile-row ${hit ? 'is-focused' : ''}" style="--row-accent: ${color};">
+              <a class="mobile-row__link" href="${it.href}">
+                <span class="mobile-row__title">${it.title}</span>
+                <span class="mobile-row__meta">
+                  <span>${it.date}</span>
+                  <span class="mobile-row__kind">${it.kindLabel}</span>
+                </span>
+              </a>
+              <button type="button" class="mobile-row__star" data-m-focus="${idx}" aria-label="Focus star">✦</button>
+            </div>`;
+          })
+          .join('');
+
+        mobileFeed.querySelectorAll<HTMLButtonElement>('[data-m-focus]').forEach((b) => {
+          b.addEventListener(
+            'click',
+            () => {
+              mobileFocusIdx = Number(b.dataset.mFocus || '0');
+              renderMobile();
+            },
+            { signal },
+          );
+        });
+      }
+
+      mobileTabs.forEach((tab) => {
+        tab.addEventListener(
+          'click',
+          () => {
+            mobileDomain = (tab.dataset.mobileTab as 'notes' | 'forge') || 'forge';
+            mobileFocusIdx = 0;
+            renderMobile();
+          },
+          { signal },
+        );
+      });
+
+      renderMobile();
+    }
+
+    document.addEventListener('astro:page-load', initHomePage);
+    document.addEventListener('astro:before-swap', () => {
+      homeAbort?.abort();
+      homeAbort = null;
+      homeGsapCtx?.revert();
+      homeGsapCtx = null;
+    });
+  </script>
+
+  <style>
+    .intro-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #040812;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), visibility 480ms ease;
+    }
+
+    .intro-veil.is-active {
+      display: flex;
+    }
+
+    .intro-veil.is-leaving {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-veil__center {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .intro-veil__ring {
+      animation: introSpin 10s linear infinite;
+    }
+
+    .intro-ring-draw {
+      stroke-dasharray: 352;
+      stroke-dashoffset: 352;
+      animation: introStroke 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .intro-veil__crest {
+      position: absolute;
+      top: 49px;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      animation: introFadeUp 620ms 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .intro-veil__word {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      color: var(--gold);
+      opacity: 0;
+      animation: introWordFade 580ms 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes introStroke {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes introSpin {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes introFadeUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 6px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    @keyframes introWordFade {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 0.9;
+        transform: translateY(0);
+      }
+    }
+
+    .desktop-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 660px;
+      background: #040812;
+      overflow: hidden;
+    }
+
+    .mobile-stage {
+      display: none;
+    }
+
+    .sky-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+    }
+
+    .const-group,
+    .star-node {
+      transition: opacity 220ms ease;
+    }
+
+    .star-link,
+    .svg-domain-btn,
+    .svg-origin {
+      cursor: pointer;
+    }
+
+    .svg-origin__title {
+      fill: #dce4f2;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+    }
+
+    .svg-origin__sub {
+      fill: #7f91ad;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+    }
+
+    .svg-origin:hover .svg-origin__title {
+      fill: #e5c47c;
+    }
+
+    .svg-domain__latin {
+      fill: #8c9eb8;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+    }
+
+    .svg-domain__title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+    }
+
+    .svg-domain__underline {
+      opacity: 0.25;
+      transition: opacity 200ms ease;
+    }
+
+    .svg-domain-btn:hover .svg-domain__underline,
+    .svg-domain-btn.is-active .svg-domain__underline {
+      opacity: 0.9;
+    }
+
+    .stage-frame {
+      position: absolute;
+      inset: 18px;
+      border: 1px solid rgba(229, 196, 124, 0.14);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .stage-frame__corner {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+    }
+
+    .stage-frame__corner--tl {
+      top: -1px;
+      left: -1px;
+      border-top: 1.5px solid var(--gold);
+      border-left: 1.5px solid var(--gold);
+    }
+
+    .stage-frame__corner--tr {
+      top: -1px;
+      right: -1px;
+      border-top: 1.5px solid var(--gold);
+      border-right: 1.5px solid var(--gold);
+    }
+
+    .stage-frame__corner--bl {
+      bottom: -1px;
+      left: -1px;
+      border-bottom: 1.5px solid var(--gold);
+      border-left: 1.5px solid var(--gold);
+    }
+
+    .stage-frame__corner--br {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 1.5px solid var(--gold);
+      border-right: 1.5px solid var(--gold);
+    }
+
+    .desktop-brand {
+      position: absolute;
+      top: 36px;
+      left: 44px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .crest-btn {
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .crest-btn:hover {
+      opacity: 0.85;
+    }
+
+    .desktop-brand__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .desktop-brand__title {
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      color: var(--ink-strong);
+    }
+
+    .desktop-brand__ch {
+      padding-left: 10px;
+      border-left: 1px solid rgba(229, 196, 124, 0.36);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .desktop-brand__tagline {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--ink-muted);
+    }
+
+    .mobile-header__ch {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      opacity: 0.9;
+    }
+
+    .desktop-nav {
+      position: absolute;
+      top: 40px;
+      right: 44px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+    }
+
+    .desktop-nav__drawer-btn {
+      cursor: pointer;
+      min-height: 36px;
+      padding: 4px 14px;
+      background: transparent;
+      border: 1px solid rgba(229, 196, 124, 0.38);
+      color: var(--gold);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+    }
+
+    .desktop-nav__drawer-btn:hover {
+      border-color: var(--gold);
+      background: rgba(229, 196, 124, 0.12);
+    }
+
+    .desktop-panel {
+      position: absolute;
+      left: 44px;
+      bottom: 34px;
+      z-index: 6;
+      width: min(440px, 42vw);
+      max-height: calc(100dvh - 300px);
+      padding: 18px 20px;
+      background: rgba(6, 11, 22, 0.8);
+      border: 1px solid rgba(229, 196, 124, 0.24);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .desktop-panel__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .desktop-panel__eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    .desktop-panel__progress {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+    }
+
+    .desktop-panel__list {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .desktop-panel__list :global(.panel-row) {
+      padding: 10px 8px;
+      border-top: 1px solid rgba(236, 231, 221, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: var(--ink-body);
+    }
+
+    .desktop-panel__list :global(.panel-row:hover),
+    .desktop-panel__list :global(.panel-row.is-star-linked) {
+      background: rgba(229, 196, 124, 0.08);
+      color: var(--ink-strong);
+      border-left: 2px solid var(--gold);
+      padding-left: 10px;
+    }
+
+    .star-node--dormant {
+      cursor: default;
+    }
+
+    .star-tooltip {
+      position: absolute;
+      z-index: 12;
+      pointer-events: none;
+      max-width: 280px;
+      padding: 10px 14px;
+      background: rgba(7, 13, 26, 0.92);
+      border: 1px solid rgba(229, 196, 124, 0.34);
+      border-left: 2px solid var(--tip-accent, var(--gold));
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transform: translate(0, -50%) translateY(4px);
+      opacity: 0;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .star-tooltip.is-left {
+      transform: translate(-100%, -50%) translateY(4px);
+      border-left: 1px solid rgba(229, 196, 124, 0.34);
+      border-right: 2px solid var(--tip-accent, var(--gold));
+      text-align: right;
+    }
+
+    .star-tooltip.is-visible {
+      opacity: 1;
+      transform: translate(0, -50%);
+    }
+
+    .star-tooltip.is-left.is-visible {
+      transform: translate(-100%, -50%);
+    }
+
+    .star-tooltip__meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .star-tooltip__title {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--ink-strong);
+    }
+
+    .star-tooltip__hint {
+      font-size: 11.5px;
+      color: var(--ink-dim);
+    }
+
+    .desktop-panel__list :global(.panel-row__title) {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--ink-strong);
+    }
+
+    .desktop-panel__list :global(.panel-row__meta) {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+    }
+
+    .desktop-panel__list :global(.panel-empty) {
+      margin: 10px 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-muted);
+    }
+
+    .desktop-panel__foot {
+      flex-shrink: 0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(229, 196, 124, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .desktop-panel__foot a:first-child {
+      color: var(--gold);
+    }
+
+    @media (max-width: 900px) {
+      .desktop-stage {
+        display: none;
+      }
+
+      .mobile-stage {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background: var(--bg-sky);
+      }
+
+      .mobile-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        height: 58px;
+        padding: 0 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(6, 11, 22, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid rgba(229, 196, 124, 0.16);
+      }
+
+      .mobile-header__brand {
+        cursor: pointer;
+        min-height: 44px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink-strong);
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+      }
+
+      .mobile-header__nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 14px;
+      }
+
+      .mobile-header__nav a {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .mobile-header__about {
+        cursor: pointer;
+        min-height: 32px;
+        padding: 0 10px;
+        background: transparent;
+        border: 1px solid rgba(229, 196, 124, 0.36);
+        color: var(--gold);
+        font-size: 13px;
+      }
+
+      .mobile-sky {
+        position: relative;
+        width: 100%;
+        height: 292px;
+        overflow: hidden;
+        background: #040812;
+      }
+
+      .mobile-sky__svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .mobile-sky__hits {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+      }
+
+      .mobile-sky__hits :global(.mobile-sky__hit) {
+        cursor: pointer;
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 44px;
+        height: 44px;
+        background: transparent;
+        border: none;
+      }
+
+      .mobile-sky__caption {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 14px;
+        z-index: 4;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+
+      .mobile-sky__tag {
+        display: block;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+
+      .mobile-sky__title {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink-strong);
+        line-height: 1.45;
+      }
+
+      .mobile-sky__hint {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+      }
+
+      .mobile-tabs {
+        padding: 10px 18px;
+        border-top: 1px solid rgba(229, 196, 124, 0.18);
+        border-bottom: 1px solid var(--rule);
+        background: #080e1c;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .mobile-tab {
+        cursor: pointer;
+        min-height: 42px;
+        padding: 0 10px;
+        background: transparent;
+        border: 1px solid rgba(236, 231, 221, 0.14);
+        color: var(--ink-muted);
+        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+
+      .mobile-tab.is-active {
+        border-color: var(--tab-dot);
+        background: rgba(229, 196, 124, 0.12);
+        color: var(--ink-strong);
+      }
+
+      .mobile-tab__dot {
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        background: var(--tab-dot);
+      }
+
+      .mobile-feed {
+        padding: 14px 18px 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        flex: 1;
+      }
+
+      .mobile-feed__list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mobile-feed__list :global(.mobile-row) {
+        padding: 14px 6px;
+        border-bottom: 1px solid var(--rule);
+        border-left: 2px solid transparent;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .mobile-feed__list :global(.mobile-row.is-focused) {
+        border-left-color: var(--row-accent);
+        background: rgba(229, 196, 124, 0.06);
+      }
+
+      .mobile-feed__list :global(.mobile-row__link) {
+        flex: 1;
+        padding-left: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .mobile-feed__list :global(.mobile-row__title) {
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink-strong);
+      }
+
+      .mobile-feed__list :global(.mobile-row__meta) {
+        display: flex;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-dim);
+      }
+
+      .mobile-feed__list :global(.mobile-row__kind) {
+        color: var(--row-accent);
+      }
+
+      .mobile-feed__list :global(.mobile-row__star) {
+        cursor: pointer;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        background: transparent;
+        border: 1px solid rgba(236, 231, 221, 0.16);
+        color: var(--ink-muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mobile-feed__list :global(.mobile-row.is-focused .mobile-row__star) {
+        border-color: var(--row-accent);
+        color: var(--row-accent);
+      }
+
+      .mobile-feed__actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .mobile-action {
+        min-height: 44px;
+        border: 1px solid rgba(236, 231, 221, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #dce4f2;
+      }
+
+      .mobile-action--gold {
+        border-color: rgba(229, 196, 124, 0.36);
+        color: var(--gold);
+      }
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: flex-end;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+
+    .drawer-backdrop[hidden] {
+      display: none;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+    }
+
+    .drawer-backdrop__scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.76);
+      backdrop-filter: blur(5px);
+    }
+
+    .drawer-sheet {
+      position: relative;
+      z-index: 2;
+      width: min(440px, 100%);
+      height: 100%;
+      background: #09101f;
+      border-left: 1px solid rgba(229, 196, 124, 0.34);
+      padding: 30px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow-y: auto;
+    }
+
+    .drawer-sheet__handle {
+      display: none;
+    }
+
+    .drawer-sheet__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(229, 196, 124, 0.18);
+    }
+
+    .drawer-sheet__id {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .drawer-sheet__crest {
+      width: 50px;
+      height: 50px;
+      border: 1px solid rgba(229, 196, 124, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .drawer-sheet__id h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .drawer-sheet__id p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .drawer-sheet__close {
+      cursor: pointer;
+      min-height: 36px;
+      padding: 0 12px;
+      background: transparent;
+      border: 1px solid rgba(236, 231, 221, 0.24);
+      color: var(--ink-body);
+      font-size: 13px;
+    }
+
+    .drawer-sheet__close:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .drawer-sheet__bio {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.9;
+      color: var(--ink-body);
+    }
+
+    .drawer-sheet__facts {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      font-size: 13.5px;
+    }
+
+    .drawer-sheet__facts div {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .drawer-sheet__facts span {
+      color: var(--ink-dim);
+      white-space: nowrap;
+    }
+
+    .drawer-sheet__facts strong {
+      font-weight: 400;
+      color: var(--ink-strong);
+      text-align: right;
+    }
+
+    .drawer-sheet__foot {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(229, 196, 124, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+    }
+
+    .drawer-sheet__foot > a {
+      color: var(--gold);
+    }
+
+    .drawer-sheet__links {
+      display: inline-flex;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .drawer-backdrop {
+        align-items: flex-end;
+      }
+
+      .drawer-sheet {
+        width: 100%;
+        height: auto;
+        max-height: 82vh;
+        border-left: none;
+        border-top: 1px solid rgba(229, 196, 124, 0.4);
+        padding: 18px 20px 28px;
+      }
+
+      .drawer-sheet__handle {
+        display: block;
+        width: 36px;
+        height: 3px;
+        background: rgba(229, 196, 124, 0.36);
+        margin: 0 auto 4px;
+        border-radius: 2px;
+      }
+    }
+  </style>
+</BaseLayout>

@@ -1,0 +1,19 @@
+---
+// Reusable callout block for MDX posts: <Callout type="note" | "tip" | "warn">...</Callout>
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+
+interface Props {
+  type?: 'note' | 'tip' | 'warn';
+  label?: string;
+}
+
+const { type = 'note', label } = Astro.props;
+const ui = getUI(config.site.lang);
+const resolvedLabel = label || ui.callout[type];
+---
+
+<aside class={`callout callout--${type}`}>
+  <span class="callout__label">{resolvedLabel}</span>
+  <div class="callout__body"><slot /></div>
+</aside>

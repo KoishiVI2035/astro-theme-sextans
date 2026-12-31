@@ -1,0 +1,182 @@
+---
+// Engraved nocturnal observatory horizon SVG (pure vector, zero raster assets).
+interface Props {
+  variant: 'desktop' | 'mobile';
+}
+
+const { variant } = Astro.props;
+---
+
+{
+  variant === 'desktop' ? (
+    <div class="skyline-desktop" aria-hidden="true">
+      <div class="skyline-glow skyline-glow--base"></div>
+      <div class="skyline-glow skyline-glow--lunar"></div>
+
+      <svg
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMax slice"
+        fill="none"
+        class="skyline-svg"
+      >
+        <defs>
+          <linearGradient id="skyRidgeFar" x1="0" y1="650" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#13223b" />
+            <stop offset="62%" stop-color="#0a1324" />
+            <stop offset="100%" stop-color="#040812" />
+          </linearGradient>
+          <linearGradient id="skyRidgeMid" x1="0" y1="710" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0b1426" />
+            <stop offset="100%" stop-color="#040812" />
+          </linearGradient>
+          <linearGradient id="cloudBand" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#8bb4e0" stop-opacity="0" />
+            <stop offset="30%" stop-color="#8bb4e0" stop-opacity="0.1" />
+            <stop offset="68%" stop-color="#e5c47c" stop-opacity="0.09" />
+            <stop offset="100%" stop-color="#8bb4e0" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="mistBottom" x1="0" y1="690" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#162744" stop-opacity="0" />
+            <stop offset="52%" stop-color="#0e1a30" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#040812" stop-opacity="0.96" />
+          </linearGradient>
+        </defs>
+
+        <g data-parallax="2">
+          <path
+            d="M-30 738 Q110 692 225 718 T470 688 T715 712 T960 662 T1215 688 T1470 652 L1470 920 L-30 920 Z"
+            fill="url(#skyRidgeFar)"
+          />
+          <path
+            d="M-30 738 Q110 692 225 718 T470 688 T715 712 T960 662 T1215 688 T1470 652"
+            stroke="rgba(176, 206, 240, 0.2)"
+            stroke-width="1"
+          />
+          <path
+            d="M84 748 Q210 726 365 734 M510 714 Q650 728 790 716 M1140 704 Q1280 694 1420 682"
+            stroke="rgba(176, 206, 240, 0.1)"
+            stroke-width="0.8"
+            stroke-dasharray="6 4"
+          />
+          <path d="M-20 762 Q240 744 480 758 T980 742 T1460 754 L1460 784 L-20 784 Z" fill="url(#cloudBand)" />
+          <path d="M180 792 Q460 778 760 790 T1320 776 L1320 804 L180 804 Z" fill="url(#cloudBand)" opacity="0.85" />
+        </g>
+
+        <g data-parallax="5">
+          <g opacity="0.85">
+            <path d="M138 776 L142 740 L146 732 L150 740 L154 776 Z" fill="#070e1c" stroke="rgba(229,196,124,0.22)" stroke-width="0.8" />
+            <path d="M168 780 L170 758 L173 754 L176 758 L178 780 Z" fill="#070e1c" stroke="rgba(180,206,238,0.16)" stroke-width="0.7" />
+            <circle cx="146" cy="748" r="1.4" fill="#e5c47c" fill-opacity="0.68" />
+            <circle cx="146" cy="748" r="5" fill="#e5c47c" fill-opacity="0.14" />
+          </g>
+
+          <path d="M684 744 H912 V754 H684 Z" fill="#070d1b" />
+          <path d="M684 744 H912" stroke="rgba(229,196,124,0.28)" stroke-width="0.9" />
+          <path d="M694 754 V800 M730 754 V800 M766 754 V800 M802 754 V800 M838 754 V800 M874 754 V800 M910 754 V800" stroke="#070d1b" stroke-width="8" />
+          <path d="M698 782 A14 16 0 0 1 726 782 M734 782 A14 16 0 0 1 762 782 M770 782 A14 16 0 0 1 798 782 M806 782 A14 16 0 0 1 834 782 M842 782 A14 16 0 0 1 870 782 M878 782 A14 16 0 0 1 906 782" stroke="rgba(229,196,124,0.22)" stroke-width="0.9" />
+          <circle cx="730" cy="740" r="1.3" fill="#e5c47c" fill-opacity="0.72" />
+          <circle cx="802" cy="740" r="1.3" fill="#e5c47c" fill-opacity="0.72" />
+          <circle cx="874" cy="740" r="1.3" fill="#e5c47c" fill-opacity="0.72" />
+
+          <path d="M912 802 V712 L926 704 V662 L936 654 L942 612 L948 654 L958 662 V704 L972 712 V722 H992 V802 Z" fill="#060c19" />
+          <path d="M912 712 L926 704 V662 L936 654 L942 612 L948 654 L958 662 V704 L972 712" stroke="rgba(229,196,124,0.34)" stroke-width="0.9" />
+          <line x1="942" y1="612" x2="942" y2="594" stroke="rgba(229,196,124,0.45)" stroke-width="1" />
+          <circle cx="942" cy="593" r="1.8" fill="#e5c47c" fill-opacity="0.78" />
+          <line x1="932" y1="668" x2="932" y2="736" stroke="rgba(180,206,238,0.12)" stroke-width="0.7" />
+          <line x1="952" y1="668" x2="952" y2="736" stroke="rgba(180,206,238,0.12)" stroke-width="0.7" />
+          <path d="M926 704 H958 M918 730 H966" stroke="rgba(229,196,124,0.2)" stroke-width="0.8" />
+
+          <path d="M988 806 V698 L1002 688 V674 C1002 624, 1114 624, 1114 674 V688 L1128 698 V806 Z" fill="#060c19" />
+          <path d="M1002 674 C1002 624, 1114 624, 1114 674" stroke="rgba(229,196,124,0.42)" stroke-width="1.1" />
+          <path d="M1024 674 C1028 634, 1088 634, 1092 674" stroke="rgba(229,196,124,0.2)" stroke-width="0.8" />
+          <path d="M1046 674 C1048 636, 1068 636, 1070 674" stroke="rgba(229,196,124,0.18)" stroke-width="0.8" />
+          <path d="M1002 674 H1114 M992 698 H1124 M992 732 H1124" stroke="rgba(229,196,124,0.22)" stroke-width="0.8" />
+          <line x1="1058" y1="636" x2="1058" y2="594" stroke="rgba(229,196,124,0.52)" stroke-width="1.1" />
+          <circle cx="1058" cy="592" r="2.2" fill="#e5c47c" fill-opacity="0.88" />
+          <ellipse cx="1058" cy="654" rx="76" ry="22" transform="rotate(-14 1058 654)" stroke="rgba(229,196,124,0.28)" stroke-width="0.9" />
+          <ellipse cx="1058" cy="654" rx="68" ry="18" transform="rotate(11 1058 654)" stroke="rgba(180,206,238,0.2)" stroke-width="0.8" stroke-dasharray="3 4" />
+          <path d="M982 652 A78 78 0 0 1 1134 652" stroke="rgba(229,196,124,0.14)" stroke-width="0.8" />
+          <path d="M1008 726 V706 A6 6 0 0 1 1020 706 V726 M1030 726 V706 A6 6 0 0 1 1042 706 V726 M1052 726 V706 A6 6 0 0 1 1064 706 V726 M1074 726 V706 A6 6 0 0 1 1086 706 V726 M1096 726 V706 A6 6 0 0 1 1108 706 V726" stroke="rgba(229,196,124,0.22)" stroke-width="0.8" />
+
+          <path d="M1126 806 V718 H1206 V684 L1218 676 L1224 628 L1230 676 L1242 684 V734 H1278 V712 L1286 694 L1294 712 V806 Z" fill="#060c19" />
+          <path d="M1126 718 H1206 V684 L1218 676 L1224 628 L1230 676 L1242 684 V734 H1278 V712 L1286 694 L1294 712" stroke="rgba(229,196,124,0.3)" stroke-width="0.9" />
+          <path d="M1128 706 Q1148 708 1158 732 M1164 718 Q1180 722 1190 742 M1242 702 Q1260 706 1268 734" stroke="rgba(229,196,124,0.24)" stroke-width="0.85" />
+          <line x1="1224" y1="628" x2="1224" y2="612" stroke="rgba(229,196,124,0.4)" stroke-width="0.9" />
+          <circle cx="1224" cy="610" r="1.6" fill="#e5c47c" fill-opacity="0.72" />
+
+          <rect x="940.5" y="676" width="3" height="9" fill="#e5c47c" fill-opacity="0.82" />
+          <circle cx="942" cy="680" r="8" fill="#e5c47c" fill-opacity="0.14" />
+          <rect x="940.5" y="714" width="3" height="6" fill="#e5c47c" fill-opacity="0.58" />
+          <rect x="1056" y="707" width="4" height="11" fill="#e5c47c" fill-opacity="0.86" />
+          <circle cx="1058" cy="712" r="11" fill="#e5c47c" fill-opacity="0.16" />
+          <rect x="1034.5" y="710" width="3" height="7" fill="#e5c47c" fill-opacity="0.55" />
+          <rect x="1078.5" y="710" width="3" height="7" fill="#e5c47c" fill-opacity="0.55" />
+          <rect x="1056.5" y="746" width="3.5" height="8" fill="#e5c47c" fill-opacity="0.64" />
+          <rect x="1164" y="732" width="3" height="6" fill="#e5c47c" fill-opacity="0.55" />
+          <rect x="1222.5" y="692" width="3" height="8" fill="#e5c47c" fill-opacity="0.78" />
+          <circle cx="1224" cy="696" r="8" fill="#e5c47c" fill-opacity="0.14" />
+          <rect x="1284.5" y="724" width="2.5" height="6" fill="#e5c47c" fill-opacity="0.54" />
+        </g>
+
+        <g data-parallax="9">
+          <path d="M-30 806 Q180 768 380 798 T790 778 T1150 764 T1470 784 L1470 920 L-30 920 Z" fill="url(#skyRidgeMid)" />
+          <path d="M-30 806 Q180 768 380 798 T790 778 T1150 764 T1470 784" stroke="rgba(229, 196, 124, 0.22)" stroke-width="0.95" />
+          <path d="M-30 854 Q260 822 540 848 T1080 828 T1470 844 L1470 920 L-30 920 Z" fill="#040812" />
+          <path d="M-30 854 Q260 822 540 848 T1080 828 T1470 844" stroke="rgba(180, 206, 238, 0.1)" stroke-width="0.8" />
+        </g>
+
+        <rect x="0" y="690" width="1440" height="210" fill="url(#mistBottom)" />
+      </svg>
+    </div>
+  ) : (
+    <div class="skyline-mobile" aria-hidden="true">
+      <div class="skyline-glow skyline-glow--mobile"></div>
+      <svg viewBox="0 0 390 292" preserveAspectRatio="xMidYMax slice" fill="none" class="skyline-svg">
+        <defs>
+          <linearGradient id="mMist" x1="0" y1="210" x2="0" y2="292" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#14233d" stop-opacity="0" />
+            <stop offset="55%" stop-color="#0b1426" stop-opacity="0.46" />
+            <stop offset="100%" stop-color="#060b16" stop-opacity="0.98" />
+          </linearGradient>
+        </defs>
+        <path d="M0 228 Q78 206 164 218 T322 200 T390 210 L390 292 L0 292 Z" fill="#101c32" />
+        <path d="M0 228 Q78 206 164 218 T322 200 T390 210" stroke="rgba(176, 206, 240, 0.2)" stroke-width="0.9" />
+
+        <path d="M96 226 H196 V232 H96 Z" fill="#060c19" />
+        <path d="M96 226 H196" stroke="rgba(229,196,124,0.26)" stroke-width="0.8" />
+        <path d="M104 232 V252 M126 232 V252 M148 232 V252 M170 232 V252 M192 232 V252" stroke="#060c19" stroke-width="4.5" />
+        <path d="M107 244 A8 9 0 0 1 123 244 M129 244 A8 9 0 0 1 145 244 M151 244 A8 9 0 0 1 167 244 M173 244 A8 9 0 0 1 189 244" stroke="rgba(229,196,124,0.2)" stroke-width="0.75" />
+        <circle cx="126" cy="223" r="1.1" fill="#e5c47c" fill-opacity="0.7" />
+        <circle cx="170" cy="223" r="1.1" fill="#e5c47c" fill-opacity="0.7" />
+
+        <path d="M196 254 V210 L204 204 V188 L210 168 L216 188 V204 L224 210 V254 Z" fill="#060c19" />
+        <path d="M196 210 L204 204 V188 L210 168 L216 188 V204 L224 210" stroke="rgba(229,196,124,0.34)" stroke-width="0.8" />
+        <line x1="210" y1="168" x2="210" y2="162" stroke="rgba(229,196,124,0.45)" stroke-width="0.8" />
+        <circle cx="210" cy="161" r="1.4" fill="#e5c47c" fill-opacity="0.78" />
+
+        <path d="M224 256 V206 C224 180, 282 180, 282 206 V256 Z" fill="#060c19" />
+        <path d="M224 206 C224 180, 282 180, 282 206" stroke="rgba(229,196,124,0.42)" stroke-width="0.95" />
+        <path d="M236 206 C239 186, 267 186, 270 206" stroke="rgba(229,196,124,0.2)" stroke-width="0.75" />
+        <ellipse cx="253" cy="196" rx="40" ry="12" transform="rotate(-14 253 196)" stroke="rgba(229,196,124,0.28)" stroke-width="0.8" />
+        <ellipse cx="253" cy="196" rx="35" ry="9" transform="rotate(11 253 196)" stroke="rgba(180,206,238,0.18)" stroke-width="0.7" stroke-dasharray="2 3" />
+        <line x1="253" y1="186" x2="253" y2="166" stroke="rgba(229,196,124,0.48)" stroke-width="0.9" />
+        <circle cx="253" cy="164" r="1.6" fill="#e5c47c" fill-opacity="0.85" />
+
+        <path d="M282 256 V218 H314 V200 L321 178 L328 200 V222 H346 V256 Z" fill="#060c19" />
+        <path d="M282 218 H314 V200 L321 178 L328 200 V222 H346" stroke="rgba(229,196,124,0.3)" stroke-width="0.8" />
+        <path d="M284 210 Q296 212 302 224" stroke="rgba(229,196,124,0.22)" stroke-width="0.75" />
+
+        <rect x="209" y="196" width="2" height="5" fill="#e5c47c" fill-opacity="0.8" />
+        <rect x="251.5" y="212" width="3" height="7" fill="#e5c47c" fill-opacity="0.86" />
+        <circle cx="253" cy="215" r="7" fill="#e5c47c" fill-opacity="0.16" />
+        <rect x="239" y="214" width="2" height="4.5" fill="#e5c47c" fill-opacity="0.55" />
+        <rect x="265" y="214" width="2" height="4.5" fill="#e5c47c" fill-opacity="0.55" />
+        <rect x="320" y="206" width="2" height="5" fill="#e5c47c" fill-opacity="0.75" />
+
+        <path d="M0 248 Q112 230 226 244 T390 236 L390 292 L0 292 Z" fill="#060b16" />
+        <path d="M0 248 Q112 230 226 244 T390 236" stroke="rgba(229, 196, 124, 0.2)" stroke-width="0.85" />
+        <rect x="0" y="210" width="390" height="82" fill="url(#mMist)" />
+      </svg>
+    </div>
+  )
+}

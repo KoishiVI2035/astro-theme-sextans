@@ -1,0 +1,110 @@
+import { defineSextansConfig } from './src/types/config';
+
+/**
+ * Single configuration entry for your Sextans site.
+ * Edit this file to customize branding, language ('en' | 'zh'), constellations, projects, and /about/.
+ */
+export default defineSextansConfig({
+  site: {
+    title: 'Sextans',
+    subtitle: 'CH.01',
+    tagline: 'Celestial Notes & Forge',
+    description:
+      'An engraved midnight-sky personal blog and project astrolabe built with Astro 7.',
+    url: 'https://example.com',
+    // Switch between 'en' and 'zh' to flip all built-in UI labels instantly
+    lang: 'en',
+  },
+
+  profile: {
+    name: 'Observer',
+    role: 'Developer · Builder',
+    bio: 'A quiet corner for notes, small tools, and experiments charted across two constellations.',
+    drawerMeta: [
+      { k: 'Engine', v: 'Astro 7 · MDX · Pure SVG' },
+      { k: 'Theme', v: 'Sextans' },
+    ],
+    links: [
+      { label: 'GitHub', href: 'https://github.com', external: true },
+      { label: 'RSS', href: '/rss.xml', external: false },
+    ],
+  },
+
+  constellations: {
+    notes: {
+      short: 'Notes',
+      label: 'Notes · Essays & Logs',
+      latin: 'CODEX LUNARIS',
+      color: '#8cc4f0',
+    },
+    forge: {
+      short: 'Forge',
+      label: 'Forge · Tools & Builds',
+      latin: 'SEXTANS VI',
+      color: '#e5c47c',
+    },
+  },
+
+  projects: [
+    {
+      id: 'sextans-theme',
+      name: 'astro-theme-sextans',
+      summary: 'Engraved midnight-sky & interactive astrolabe theme for Astro 7.',
+      why: 'Built as a zero-framework-runtime alternative to generic card-grid blog templates, mapping Markdown posts and projects directly onto live SVG constellations.',
+      category: 'theme',
+      categoryLabel: 'Theme',
+      affinities: ['forge'],
+      specs: [
+        { label: 'Stack', value: 'Astro 7 · Pure SVG · GSAP' },
+        { label: 'License', value: 'MIT · EN / ZH' },
+      ],
+      command: 'pnpm create astro -- --template KoishiVI2035/astro-theme-sextans',
+      repoUrl: 'https://github.com/KoishiVI2035/astro-theme-sextans',
+      repoLabel: 'KoishiVI2035/astro-theme-sextans',
+      articleSlug: '01-getting-started-with-sextans',
+      year: '2026',
+    },
+    {
+      id: 'star-ephemeris',
+      name: 'ephemeris-cli',
+      summary: 'Tiny zero-dependency terminal ephemeris for checking local twilight & moon phase.',
+      why: 'Wanted a quick offline command for checking astronomical dusk without opening a browser or installing heavy astronomy bindings.',
+      category: 'tool',
+      categoryLabel: 'CLI Tool',
+      affinities: ['forge'],
+      specs: [
+        { label: 'Runtime', value: 'Node 20+ ESM · 0 deps' },
+        { label: 'Output', value: 'ANSI table & --json' },
+      ],
+      repoUrl: 'https://github.com',
+      repoLabel: 'example/ephemeris-cli',
+      year: '2026',
+    },
+  ],
+
+  about: {
+    stack: [
+      { item: 'Framework', solution: 'Astro 7 & MDX', href: 'https://astro.build' },
+      { item: 'Theme', solution: 'Sextans' },
+      { item: 'Motion', solution: 'GSAP (DrawSVG) & ClientRouter', href: 'https://gsap.com' },
+      { item: 'Comments', solution: 'Waline (optional)', href: 'https://waline.js.org' },
+      { item: 'Hosting', solution: 'Netlify / Cloudflare Pages' },
+    ],
+    changelog: [
+      {
+        date: '2026-12',
+        note: 'Initial public release of the Sextans Astro 7 template with unified configuration and EN/ZH localization.',
+      },
+    ],
+  },
+
+  features: {
+    intro: true,
+    starWarp: true,
+  },
+
+  comments: {
+    walineUrl: '',
+    turnstileKey: '',
+  },
+});

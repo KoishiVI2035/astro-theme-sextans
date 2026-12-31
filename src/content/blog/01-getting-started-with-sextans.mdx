@@ -1,0 +1,46 @@
+---
+title: Getting Started with Sextans
+description: Configure your site identity, switch between English and Chinese UI, customize constellations, and deploy in minutes.
+pubDate: '2026-12-20'
+tags: ['Astro', 'Sextans', 'Guide']
+minutes: 3
+affinity: forge
+featured: true
+sidenote: 'Every user-facing setting lives in sextans.config.ts at the repository root—you rarely need to touch component files unless you want to reshape the sky itself.'
+---
+
+import Callout from '../../components/Callout.astro';
+
+**Sextans** is a midnight-sky & interactive astrolabe blog theme for **Astro 7**. Instead of stacking generic card grids on the homepage, your published Markdown posts and projects automatically light up stars across two sculpted SVG constellations.
+
+## Quickstart
+
+Create a fresh site from the template and install dependencies:
+
+```bash
+pnpm create astro -- --template KoishiVI2035/astro-theme-sextans
+pnpm install
+pnpm dev
+```
+
+## Single-File Configuration
+
+Open `sextans.config.ts` in the project root. Everything from branding and language to constellations, projects, and the `/about/` stack table is typed with `defineSextansConfig`:
+
+| Section | What it controls |
+| --- | --- |
+| `site` | Site title, optional channel tag (`subtitle`), tagline, description, and `lang` (`'en'` or `'zh'`) |
+| `profile` | Name, role, short bio, homepage drawer facts, and outbound links |
+| `constellations` | Left (`notes`) and right (`forge`) constellation labels, Latin inscriptions, and star colors |
+| `projects` | Entries shown on `/projects/` and merged into the right-hand Forge constellation |
+| `about` | Site Stack colophon table and chronological changelog on `/about/` |
+| `features` | Toggle the first-visit intro veil (`intro`) and radial star-warp page transitions (`starWarp`) |
+| `comments` | Optional Waline comment server URL and Cloudflare Turnstile sitekey |
+
+<Callout type="tip">
+Switch the entire interface between English and Chinese by changing a single field: set <code>site.lang</code> to <code>'zh'</code> in <code>sextans.config.ts</code>.
+</Callout>
+
+## Replacing the Emblem
+
+The default logo in `src/components/CrestLogo.astro` (and `public/favicon.svg`) is a classical 60-degree astronomical sextant. Swap the inline SVG paths whenever you want to mount your own crest.

@@ -1,0 +1,328 @@
+---
+// Article reading page (/blog/[...slug]): serene midnight-gold typography with optional margin sidenote.
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import CrestLogo from '../../components/CrestLogo.astro';
+import Comments from '../../components/Comments.astro';
+import config from '../../../sextans.config';
+import { getUI } from '../../i18n';
+import { AFFINITIES, primaryPostAffinity } from '../../data/astrolabe';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).filter((p) => !p.data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const ui = getUI(config.site.lang);
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const allPosts = (await getCollection('blog'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 5);
+const primaryAf = AFFINITIES[primaryPostAffinity(post)];
+const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <SiteHeader active="blog" backHref="/blog/" backLabel={ui.nav.backArchive} />
+
+  <div class="reading-shell">
+    <article class="reading-main">
+      <header class="article-head">
+        <div class="article-head__meta">
+          <span class="article-head__af" style={`color: ${primaryAf.color};`}>
+            {primaryAf.label}
+          </span>
+          <span class="article-head__sep">·</span>
+          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+          {post.data.minutes && (
+            <>
+              <span class="article-head__sep">·</span>
+              <span>{ui.article.readTime(post.data.minutes)}</span>
+            </>
+          )}
+        </div>
+
+        <h1 class="article-head__title">{post.data.title}</h1>
+        <p class="article-head__desc">{post.data.description}</p>
+
+        {post.data.tags.length > 0 && (
+          <div class="article-head__tags">
+            {post.data.tags.map((tag) => (
+              <span class="tag-item">#{tag}</span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {post.data.sidenote && (
+        <details class="mobile-sidenote" open>
+          <summary>{ui.article.sidenote}</summary>
+          <p>{post.data.sidenote}</p>
+        </details>
+      )}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <footer class="article-colophon">
+        <a href="/blog/" class="colophon-link colophon-link--gold">{ui.article.backToArchive}</a>
+        <div class="colophon-seal">
+          <CrestLogo size={20} variant="mono" />
+          <span>{config.site.title.toLowerCase()}</span>
+        </div>
+        <a href="/" class="colophon-link">{ui.article.toHome}</a>
+      </footer>
+
+      <Comments path={Astro.url.pathname} />
+    </article>
+
+    <aside class="reading-aside" aria-label={ui.article.sidenote}>
+      {post.data.sidenote && (
+        <section class="aside-block aside-block--note">
+          <h2 class="aside-block__title">{ui.article.sidenote}</h2>
+          <p class="aside-block__text">{post.data.sidenote}</p>
+        </section>
+      )}
+
+      {otherPosts.length > 0 && (
+        <section class="aside-block">
+          <h2 class="aside-block__title">{ui.article.otherPosts}</h2>
+          <ul class="aside-list">
+            {otherPosts.map((other) => (
+              <li>
+                <a href={`/blog/${other.id}/`}>
+                  <span class="aside-list__title">{other.data.title}</span>
+                  <span class="aside-list__date">{formatDate(other.data.pubDate)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section class="aside-block">
+        <h2 class="aside-block__title">{ui.article.shortcuts}</h2>
+        <div class="aside-links">
+          <a href="/">{ui.article.backToSky}</a>
+          <a href="/blog/">{ui.article.allArchive(allPosts.length)}</a>
+          <a href="/projects/">{ui.article.forgeGallery}</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <style>
+    .reading-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 52px 24px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 720px) minmax(220px, 280px);
+      justify-content: space-between;
+      gap: 56px;
+      align-items: start;
+    }
+
+    .article-head {
+      padding-bottom: 28px;
+      margin-bottom: 34px;
+      border-bottom: 1px solid var(--rule-gold);
+    }
+
+    .article-head__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+
+    .article-head__af {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+    }
+
+    .article-head__sep {
+      color: var(--ink-dim);
+    }
+
+    .article-head__title {
+      margin: 0;
+      font-size: clamp(24px, 3.6vw, 34px);
+      line-height: 1.38;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: 0.02em;
+    }
+
+    .article-head__desc {
+      margin: 14px 0 0;
+      font-size: 15.5px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+    }
+
+    .article-head__tags {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-dim);
+    }
+
+    .mobile-sidenote {
+      display: none;
+      margin: 0 0 26px;
+      padding: 12px 16px;
+      border-left: 2px solid var(--gold);
+      background: rgba(140, 196, 240, 0.05);
+    }
+
+    .mobile-sidenote summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+
+    .mobile-sidenote p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--ink-muted);
+    }
+
+    .article-colophon {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule-gold);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 14px;
+    }
+
+    .colophon-link--gold {
+      color: var(--gold);
+    }
+
+    .colophon-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .reading-aside {
+      position: sticky;
+      top: 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .aside-block {
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .aside-block--note {
+      border-top-color: var(--gold);
+    }
+
+    .aside-block__title {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+
+    .aside-block__text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+    }
+
+    .aside-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .aside-list li {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .aside-list a {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 0;
+    }
+
+    .aside-list__title {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+
+    .aside-list a:hover .aside-list__title {
+      color: var(--gold);
+    }
+
+    .aside-list__date {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+    }
+
+    .aside-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 960px) {
+      .reading-shell {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 32px 20px 16px;
+        gap: 40px;
+      }
+
+      .mobile-sidenote {
+        display: block;
+      }
+
+      .reading-aside {
+        position: static;
+      }
+
+      .aside-block--note {
+        display: none;
+      }
+    }
+  </style>
+</BaseLayout>

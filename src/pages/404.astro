@@ -1,0 +1,66 @@
+---
+// 404 page styled in the Sextans midnight-gold aesthetic.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+
+const ui = getUI(config.site.lang);
+---
+
+<BaseLayout title={ui.notFound.title} description={ui.notFound.desc}>
+  <SiteHeader />
+
+  <main class="page-shell notfound">
+    <span class="page-head__eyebrow">{ui.notFound.eyebrow}</span>
+    <h1 class="page-head__title">{ui.notFound.heading}</h1>
+    <p class="notfound__path" id="path404"></p>
+    <p class="page-head__desc">{ui.notFound.desc}</p>
+    <div class="notfound__actions">
+      <a href="/" class="nf-btn nf-btn--gold">{ui.notFound.backHome}</a>
+      <a href="/blog/" class="nf-btn">{ui.notFound.browseArchive}</a>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const el = document.getElementById('path404');
+      if (el) el.textContent = location.pathname;
+    });
+  </script>
+
+  <style>
+    .notfound {
+      max-width: 720px;
+      padding-top: 84px;
+    }
+
+    .notfound__path {
+      margin: 14px 0 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--moon);
+    }
+
+    .notfound__actions {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .nf-btn {
+      min-height: 42px;
+      padding: 0 18px;
+      border: 1px solid var(--rule);
+      display: inline-flex;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .nf-btn--gold {
+      border-color: rgba(229, 196, 124, 0.42);
+      color: var(--gold);
+    }
+  </style>
+</BaseLayout>

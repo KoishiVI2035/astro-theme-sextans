@@ -1,0 +1,27 @@
+{
+  "name": "astro-theme-sextans",
+  "version": "0.1.0",
+  "description": "An engraved midnight-sky & interactive astrolabe blog theme for Astro 7 — zero frontend framework runtime, single-file config, EN/ZH i18n, and GSAP star-warp transitions.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^7.0.0",
+    "@astrojs/rss": "^4.0.18",
+    "@astrojs/sitemap": "^3.7.3",
+    "@waline/client": "^3.15.2",
+    "astro": "^7.0.2",
+    "gsap": "^3.15.1",
+    "rehype-external-links": "^3.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.9",
+    "typescript": "^6.0.3"
+  }
+}

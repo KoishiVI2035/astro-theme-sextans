@@ -1,0 +1,43 @@
+---
+title: Typography, Callouts, and Margin Sidenotes
+description: A quick specimen of Sextans prose styling—serif rhythm, blockquotes, callouts, single-line commands, and tables.
+pubDate: '2026-12-01'
+tags: ['Typography', 'MDX']
+minutes: 2
+affinity: notes
+featured: false
+sidenote: 'On desktop viewports, sidenotes stay anchored in the right margin; on mobile screens they collapse cleanly into an inline disclosure block above the body.'
+---
+
+import Callout from '../../components/Callout.astro';
+
+Once you step inside an article, the astrolabe and observatory horizon step aside completely. Long-form reading uses warm ivory serif text (`#dedad0`) on a deep midnight surface (`#060b16`) at a comfortable `720px` measure.
+
+> Good personal publishing tools stay calm while you read and keep their visual personality at the threshold.
+
+## Callout Variants
+
+<Callout type="note">
+Use <code>type="note"</code> for side context or architectural remarks.
+</Callout>
+
+<Callout type="tip">
+Use <code>type="tip"</code> for quick workflow shortcuts.
+</Callout>
+
+<Callout type="warn">
+Use <code>type="warn"</code> for breaking changes or migration caveats.
+</Callout>
+
+## Commands & Tables
+
+Short commands render cleanly with Shiki dark highlighting:
+
+```bash
+pnpm check && pnpm build
+```
+
+| Viewport | Homepage Layout | Motion |
+| --- | --- | --- |
+| Desktop (`> 900px`) | Dual-constellation panoramic astrolabe | Parallax horizon, GSAP DrawSVG bloom, star-warp |
+| Mobile (`<= 900px`) | Single-constellation vertical telescope | Tab-switched sky with tap-to-focus stars |

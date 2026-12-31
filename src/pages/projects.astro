@@ -1,0 +1,324 @@
+---
+// Projects gallery (/projects/): museum-plaque spec sheet driven by sextans.config.ts.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import config from '../../sextans.config';
+import { getUI } from '../i18n';
+import { AFFINITIES } from '../data/astrolabe';
+
+const ui = getUI(config.site.lang);
+const categories = Array.from(
+  new Map(config.projects.map((p) => [p.category, p.categoryLabel])).entries(),
+);
+---
+
+<BaseLayout title={ui.projects.title} description={ui.projects.description}>
+  <SiteHeader active="projects" />
+
+  <main class="page-shell">
+    <div class="page-head">
+      <div>
+        <span class="page-head__eyebrow">{ui.projects.eyebrow}</span>
+        <h1 class="page-head__title">{ui.projects.heading}</h1>
+        <p class="page-head__desc">{ui.projects.lead}</p>
+      </div>
+      {categories.length > 1 && (
+        <div class="proj-tabs" role="tablist">
+          <button type="button" class="proj-tab is-active" data-cat="all">
+            {ui.projects.filterAll}
+          </button>
+          {categories.map(([cat, label]) => (
+            <button type="button" class="proj-tab" data-cat={cat}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div class="proj-list">
+      {config.projects.map((proj, index) => (
+        <article class="proj-item" data-proj-cat={proj.category}>
+          <div class="proj-item__left">
+            <span class="proj-item__index">{String(index + 1).padStart(2, '0')}</span>
+            <div class="proj-item__head">
+              <h2>{proj.name}</h2>
+              <div class="proj-item__tags">
+                <span>{proj.categoryLabel}</span>
+                <span>·</span>
+                <span>{proj.year}</span>
+                {proj.affinities.map((k) => (
+                  <span style={`color: ${AFFINITIES[k].color};`}>{AFFINITIES[k].short}</span>
+                ))}
+              </div>
+            </div>
+            <p class="proj-item__summary">{proj.summary}</p>
+            <p class="proj-item__why">
+              <strong>{ui.projects.whyLabel}</strong> {proj.why}
+            </p>
+          </div>
+
+          <aside class="proj-plaque" aria-label={proj.name}>
+            <dl class="proj-specs">
+              {proj.specs.map((spec) => (
+                <div class="proj-specs__row">
+                  <dt>{spec.label}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+              <div class="proj-specs__row">
+                <dt>{ui.projects.repoLabel}</dt>
+                <dd>
+                  <a href={proj.repoUrl} target="_blank" rel="noopener noreferrer">
+                    {proj.repoLabel} ↗
+                  </a>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="proj-actions">
+              {proj.articleSlug && (
+                <a href={`/blog/${proj.articleSlug}/`} class="proj-btn proj-btn--gold">
+                  {ui.projects.readNote}
+                </a>
+              )}
+              {proj.command && (
+                <button
+                  type="button"
+                  class="proj-btn"
+                  data-copy={proj.command}
+                  data-copied={ui.projects.copiedCmd}
+                  data-fail={ui.projects.copyFail}
+                >
+                  {ui.projects.copyCmd}
+                </button>
+              )}
+              {!proj.articleSlug && (
+                <a
+                  href={proj.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="proj-btn proj-btn--gold"
+                >
+                  {ui.projects.visitRepo}
+                </a>
+              )}
+            </div>
+          </aside>
+        </article>
+      ))}
+    </div>
+  </main>
+
+  <script>
+    function initProjectsPage() {
+      const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat]'));
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-proj-cat]'));
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const cat = tab.dataset.cat || 'all';
+          tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+          cards.forEach((card) => {
+            card.hidden = cat !== 'all' && card.dataset.projCat !== cat;
+          });
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.copy || '';
+          const prev = btn.textContent || 'Copy';
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = btn.dataset.copied || 'Copied ✓';
+            setTimeout(() => {
+              btn.textContent = prev;
+            }, 1800);
+          } catch {
+            btn.textContent = btn.dataset.fail || 'Copy failed';
+          }
+        });
+      });
+    }
+
+    document.addEventListener('astro:page-load', initProjectsPage);
+  </script>
+
+  <style>
+    .proj-tabs {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .proj-tab {
+      cursor: pointer;
+      min-height: 38px;
+      padding: 0 14px;
+      background: transparent;
+      border: 1px solid rgba(236, 231, 221, 0.16);
+      color: var(--ink-muted);
+      font-size: 13.5px;
+    }
+
+    .proj-tab:hover,
+    .proj-tab.is-active {
+      border-color: var(--gold);
+      background: rgba(229, 196, 124, 0.1);
+      color: var(--ink-strong);
+    }
+
+    .proj-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .proj-item {
+      padding: 36px 0;
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    .proj-item[hidden] {
+      display: none;
+    }
+
+    .proj-item__left {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .proj-item__index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .proj-item__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .proj-item__head h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+
+    .proj-item__tags {
+      display: inline-flex;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-dim);
+    }
+
+    .proj-item__summary {
+      margin: 4px 0 0;
+      font-size: 15.5px;
+      color: var(--ink-strong);
+    }
+
+    .proj-item__why {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+    }
+
+    .proj-item__why strong {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .proj-plaque {
+      padding-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .proj-specs {
+      margin: 0;
+      border-top: 1px solid rgba(229, 196, 124, 0.22);
+    }
+
+    .proj-specs__row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 13px;
+    }
+
+    .proj-specs__row dt {
+      color: var(--ink-dim);
+      white-space: nowrap;
+    }
+
+    .proj-specs__row dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-body);
+      text-align: right;
+    }
+
+    .proj-specs__row dd a {
+      color: var(--gold);
+    }
+
+    .proj-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .proj-btn {
+      cursor: pointer;
+      min-height: 36px;
+      padding: 0 14px;
+      background: transparent;
+      border: 1px solid rgba(236, 231, 221, 0.2);
+      color: var(--ink-body);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .proj-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .proj-btn--gold {
+      border-color: rgba(229, 196, 124, 0.42);
+      color: var(--gold);
+    }
+
+    .proj-btn--gold:hover {
+      background: rgba(229, 196, 124, 0.12);
+    }
+
+    @media (max-width: 820px) {
+      .proj-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+      }
+      .proj-plaque {
+        padding-top: 0;
+      }
+    }
+  </style>
+</BaseLayout>
