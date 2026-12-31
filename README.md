@@ -32,13 +32,18 @@ All user-facing settings live in `sextans.config.ts` at the repository root:
 export default defineSextansConfig({
   site: {
     title: 'Sextans',
-    subtitle: 'CH.01',
     tagline: 'Celestial Notes & Forge',
     description: '...',
     url: 'https://example.com',
     lang: 'en', // 'en' | 'zh' — switches all built-in UI labels
   },
-  // profile, constellations, projects, about, features, comments...
+  constellations: {
+    // Pick a preset ('cassiopeia' | 'dipper' | 'lyra' | 'cygnus' | 'delphinus' | 'sextans')
+    // or pass custom `stars` (0..100 grid) and `edges` to DIY any constellation shape:
+    notes: { short: 'Notes', label: 'Notes · Essays & Logs', latin: 'CASSIOPEIA', color: '#8cc4f0', preset: 'cassiopeia' },
+    forge: { short: 'Forge', label: 'Forge · Tools & Builds', latin: 'URSA MAJOR', color: '#e5c47c', preset: 'dipper' },
+  },
+  // profile, projects, about, features, comments...
 });
 ```
 

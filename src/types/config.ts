@@ -1,6 +1,14 @@
 export type Locale = 'en' | 'zh';
 export type DomainKey = 'notes' | 'forge';
 
+export type ConstellationPreset =
+  | 'cassiopeia'
+  | 'dipper'
+  | 'lyra'
+  | 'cygnus'
+  | 'delphinus'
+  | 'sextans';
+
 export interface SocialLink {
   label: string;
   href: string;
@@ -12,6 +20,15 @@ export interface ConstellationDomainConfig {
   label: string;
   latin: string;
   color: string;
+  /** Built-in classical constellation shape. Ignored if custom `stars` is provided. */
+  preset?: ConstellationPreset;
+  /**
+   * DIY star coordinates on a normalized 0..100 local grid (x: left->right, y: top->bottom).
+   * Automatically projected to both desktop wings and the mobile telescope viewport.
+   */
+  stars?: [number, number][];
+  /** Pairs of 0-based star indices connected by constellation lines. */
+  edges?: [number, number][];
 }
 
 export interface ProjectItem {
@@ -44,7 +61,8 @@ export interface ChangelogEntry {
 export interface SextansConfig {
   site: {
     title: string;
-    subtitle: string;
+    /** Optional short badge rendered beside the title (leave empty for a pure title). */
+    subtitle?: string;
     tagline: string;
     description: string;
     url: string;

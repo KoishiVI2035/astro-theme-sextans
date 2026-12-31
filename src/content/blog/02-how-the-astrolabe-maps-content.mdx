@@ -1,6 +1,6 @@
 ---
 title: How the Astrolabe Maps Your Writing
-description: Why Sextans uses fixed constellation silhouettes with dormant slots instead of a chaotic force-directed graph.
+description: Pick a built-in classical constellation or plot your own custom star coordinates on a simple 0..100 grid.
 pubDate: '2026-12-12'
 tags: ['Design', 'SVG', 'Astrolabe']
 minutes: 3
@@ -11,20 +11,23 @@ sidenote: 'Named after Sextans—the astronomical sextant constellation introduc
 
 Many interactive graph blogs fall into the same trap: with two posts the canvas looks empty, and with two hundred posts it collapses into an unreadable hairball.
 
-Sextans takes a quieter approach borrowed from classical star charts:
+Sextans keeps the sky calm and customizable:
 
-1. **Two fixed silhouettes (7 slots each)**: The left arc (*Notes*) and the right hourglass (*Forge*) always keep their engraved proportions.
-2. **Dormant slots stay dim**: Unfilled slots render as subtle faint stars rather than broken placeholders, so a brand-new site still feels complete on day one.
-3. **Automatic deduplication**: When a project in `sextans.config.ts` sets `articleSlug`, the project and its write-up merge into a single glowing star instead of appearing twice.
-4. **Full chronological archive**: Once you outgrow the homepage stars, `/blog/` holds every article by year with instant client-side search and domain filters.
+1. **Built-in classical presets**: Choose from `'cassiopeia'`, `'dipper'` (Big Dipper), `'lyra'`, `'cygnus'`, `'delphinus'`, or `'sextans'` in `sextans.config.ts`.
+2. **Full DIY star coordinates**: Supply your own `stars: [[x, y], ...]` and `edges: [[a, b], ...]` on a `0..100` local canvas. Sextans automatically projects them to both desktop sky wings and the mobile telescope viewport.
+3. **Dormant slots stay dim**: Unfilled star slots stay gently lit as faint background markers, so a fresh blog looks intentional on day one.
+4. **Automatic deduplication**: When a project sets `articleSlug`, the project and its write-up merge into a single star.
 
-## Frontmatter Controls
+## DIY Constellation Example
 
-Add `affinity` and `featured` to any Markdown or MDX file inside `src/content/blog/`:
-
-```yaml
-affinity: notes   # 'notes' (left sky) or 'forge' (right sky)
-featured: true    # prioritizes this post near the alpha star
-sidenote: '...'   # optional margin note beside the article
-draft: false      # set true to exclude from build, archive, and RSS
+```ts
+// Inside sextans.config.ts -> constellations.notes
+notes: {
+  short: 'Notes',
+  label: 'Notes · Essays & Logs',
+  latin: 'CUSTOM SKY',
+  color: '#8cc4f0',
+  stars: [[10, 45], [34, 22], [58, 52], [86, 28]],
+  edges: [[0, 1], [1, 2], [2, 3]],
+}
 ```

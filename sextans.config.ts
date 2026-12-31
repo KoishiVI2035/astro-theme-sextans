@@ -7,7 +7,8 @@ import { defineSextansConfig } from './src/types/config';
 export default defineSextansConfig({
   site: {
     title: 'Sextans',
-    subtitle: 'CH.01',
+    // Optional short badge beside the title (e.g. 'VOL.1'); leave empty for a pure site title
+    subtitle: '',
     tagline: 'Celestial Notes & Forge',
     description:
       'An engraved midnight-sky personal blog and project astrolabe built with Astro 7.',
@@ -31,17 +32,23 @@ export default defineSextansConfig({
   },
 
   constellations: {
+    // Pick a built-in preset ('cassiopeia' | 'dipper' | 'lyra' | 'cygnus' | 'delphinus' | 'sextans')
+    // or pass your own DIY `stars` (0..100 grid) and `edges` arrays:
+    //   stars: [[10, 40], [35, 70], [65, 30], [90, 60]],
+    //   edges: [[0, 1], [1, 2], [2, 3]],
     notes: {
       short: 'Notes',
       label: 'Notes · Essays & Logs',
-      latin: 'CODEX LUNARIS',
+      latin: 'CASSIOPEIA',
       color: '#8cc4f0',
+      preset: 'cassiopeia',
     },
     forge: {
       short: 'Forge',
       label: 'Forge · Tools & Builds',
-      latin: 'SEXTANS VI',
+      latin: 'URSA MAJOR',
       color: '#e5c47c',
+      preset: 'dipper',
     },
   },
 
@@ -93,7 +100,7 @@ export default defineSextansConfig({
     changelog: [
       {
         date: '2026-12',
-        note: 'Initial public release of the Sextans Astro 7 template with unified configuration and EN/ZH localization.',
+        note: 'Initial public release of the Sextans Astro 7 template with unified configuration, DIY constellations, and EN/ZH localization.',
       },
     ],
   },

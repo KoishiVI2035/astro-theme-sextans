@@ -1,7 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
-import type { ConstellationDomainConfig, DomainKey } from '../types/config';
+import type { ConstellationDomainConfig, ConstellationPreset, DomainKey } from '../types/config';
 
 export interface AffinityMeta extends ConstellationDomainConfig {
   key: DomainKey;
@@ -15,8 +15,157 @@ export const AFFINITIES: Record<DomainKey, AffinityMeta> = {
 export const AFFINITY_LIST: AffinityMeta[] = [AFFINITIES.notes, AFFINITIES.forge];
 
 /**
+ * Built-in classical astronomical constellations on a normalized 0..100 local grid.
+ * Simple, understated shapes that project cleanly into both desktop wings and mobile viewports.
+ */
+export const CONSTELLATION_PRESETS: Record<
+  ConstellationPreset,
+  { stars: [number, number][]; edges: [number, number][] }
+> = {
+  // Classic 5-star W silhouette
+  cassiopeia: {
+    stars: [
+      [8, 34],
+      [30, 68],
+      [52, 40],
+      [74, 72],
+      [94, 24],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ],
+  },
+  // Classic 7-star Big Dipper ladle
+  dipper: {
+    stars: [
+      [6, 36],
+      [24, 24],
+      [42, 36],
+      [58, 48],
+      [62, 82],
+      [88, 78],
+      [94, 42],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [5, 6],
+      [6, 3],
+    ],
+  },
+  // Quiet 5-star Lyra diamond with alpha star Vega
+  lyra: {
+    stars: [
+      [18, 22],
+      [42, 34],
+      [66, 20],
+      [82, 66],
+      [56, 82],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 1],
+    ],
+  },
+  // Northern Cross (Cygnus)
+  cygnus: {
+    stars: [
+      [50, 10],
+      [50, 44],
+      [50, 88],
+      [14, 40],
+      [86, 48],
+      [32, 64],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [3, 1],
+      [1, 4],
+      [1, 5],
+    ],
+  },
+  // Compact 5-star Delphinus kite
+  delphinus: {
+    stars: [
+      [20, 76],
+      [46, 52],
+      [62, 22],
+      [86, 32],
+      [70, 62],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 1],
+    ],
+  },
+  // Shallow 5-star Sextans astronomical arc
+  sextans: {
+    stars: [
+      [12, 68],
+      [34, 46],
+      [56, 32],
+      [78, 38],
+      [92, 58],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ],
+  },
+};
+
+const BOUNDS = {
+  notesDesktop: { xMin: 248, xMax: 526, yMin: 256, yMax: 416 },
+  forgeDesktop: { xMin: 912, xMax: 1202, yMin: 232, yMax: 416 },
+  mobile: { xMin: 64, xMax: 326, yMin: 60, yMax: 182 },
+} as const;
+
+function projectPoint(
+  [nx, ny]: [number, number],
+  box: { xMin: number; xMax: number; yMin: number; yMax: number },
+): [number, number] {
+  const cx = Math.max(0, Math.min(100, nx)) / 100;
+  const cy = Math.max(0, Math.min(100, ny)) / 100;
+  return [
+    Math.round(box.xMin + cx * (box.xMax - box.xMin)),
+    Math.round(box.yMin + cy * (box.yMax - box.yMin)),
+  ];
+}
+
+function resolveShape(domain: DomainKey, cfg: ConstellationDomainConfig) {
+  if (Array.isArray(cfg.stars) && cfg.stars.length > 0) {
+    const validEdges = (cfg.edges || []).filter(
+      ([a, b]) =>
+        Number.isInteger(a) &&
+        Number.isInteger(b) &&
+        a >= 0 &&
+        b >= 0 &&
+        a < cfg.stars!.length &&
+        b < cfg.stars!.length,
+    );
+    return { stars: cfg.stars, edges: validEdges };
+  }
+  const fallback: ConstellationPreset = domain === 'notes' ? 'cassiopeia' : 'dipper';
+  return CONSTELLATION_PRESETS[cfg.preset ?? fallback] ?? CONSTELLATION_PRESETS[fallback];
+}
+
+/**
  * Infer whether a post belongs to 'forge' (projects/builds) or 'notes' (essays/logs).
- * Explicit frontmatter `affinity` always takes precedence.
  */
 export function resolvePostAffinities(post: CollectionEntry<'blog'>): DomainKey[] {
   if (post.data.affinity) return [post.data.affinity];
@@ -56,73 +205,12 @@ export interface ConstellationGraph {
   litCount: number;
   labelX: number;
   labelY: number;
+  /** Anchor star closest to the center Polaris pole for the subtle bridge line. */
+  bridgeTarget: [number, number];
 }
 
-// Left Sky: Crescent-Quill open arc (7 slots)
-const NOTES_DESKTOP_COORDS: [number, number][] = [
-  [520, 340],
-  [456, 286],
-  [378, 258],
-  [302, 286],
-  [258, 352],
-  [322, 410],
-  [416, 376],
-];
-
-const NOTES_MOBILE_COORDS: [number, number][] = [
-  [288, 128],
-  [242, 86],
-  [182, 66],
-  [118, 88],
-  [78, 136],
-  [134, 174],
-  [212, 148],
-];
-
-const NOTES_EDGES: [number, number][] = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [4, 5],
-  [1, 6],
-];
-
-// Right Sky: Orion-Hourglass silhouette (7 slots)
-const FORGE_DESKTOP_COORDS: [number, number][] = [
-  [962, 274],
-  [1048, 344],
-  [1136, 266],
-  [1146, 420],
-  [954, 422],
-  [1050, 224],
-  [1214, 336],
-];
-
-const FORGE_MOBILE_COORDS: [number, number][] = [
-  [118, 92],
-  [192, 134],
-  [266, 86],
-  [272, 174],
-  [112, 176],
-  [192, 54],
-  [326, 128],
-];
-
-const FORGE_EDGES: [number, number][] = [
-  [0, 1],
-  [1, 2],
-  [0, 5],
-  [5, 2],
-  [1, 4],
-  [1, 3],
-  [4, 3],
-  [2, 6],
-];
-
 /**
- * Build both sculpted constellations from published posts and configured projects.
- * Projects paired with an article via `articleSlug` merge into a single star to avoid duplicates.
+ * Build both constellations from published posts, projects, and preset/DIY star shapes.
  */
 export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
   notes: ConstellationGraph;
@@ -187,40 +275,45 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
       kindLabel: ui.home.kindNotePost,
     }));
 
-  const buildSlots = (
+  const buildGraph = (
     domain: DomainKey,
-    desktopCoords: [number, number][],
-    mobileCoords: [number, number][],
     items: NonNullable<ConstellationSlot['item']>[],
-  ): ConstellationSlot[] =>
-    desktopCoords.map(([dx, dy], idx) => ({
-      slotIndex: idx,
+    desktopBox: { xMin: number; xMax: number; yMin: number; yMax: number },
+    labelX: number,
+    labelY: number,
+  ): ConstellationGraph => {
+    const meta = AFFINITIES[domain];
+    const shape = resolveShape(domain, meta);
+    const slots: ConstellationSlot[] = shape.stars.map((pt, idx) => {
+      const [dx, dy] = projectPoint(pt, desktopBox);
+      const [mx, my] = projectPoint(pt, BOUNDS.mobile);
+      return { slotIndex: idx, domain, dx, dy, mx, my, item: items[idx] ?? null };
+    });
+
+    // Pick the star closest to Polaris (720, 242) for the dashed celestial bridge
+    const nearest = slots.reduce(
+      (best, cur) => {
+        const dCur = Math.hypot(cur.dx - 720, cur.dy - 242);
+        const dBest = Math.hypot(best.dx - 720, best.dy - 242);
+        return dCur < dBest ? cur : best;
+      },
+      slots[0],
+    );
+
+    return {
       domain,
-      dx,
-      dy,
-      mx: mobileCoords[idx][0],
-      my: mobileCoords[idx][1],
-      item: items[idx] ?? null,
-    }));
+      meta,
+      slots,
+      edges: shape.edges,
+      litCount: Math.min(items.length, slots.length),
+      labelX,
+      labelY,
+      bridgeTarget: nearest ? [nearest.dx, nearest.dy] : [labelX, labelY + 120],
+    };
+  };
 
   return {
-    notes: {
-      domain: 'notes',
-      meta: AFFINITIES.notes,
-      slots: buildSlots('notes', NOTES_DESKTOP_COORDS, NOTES_MOBILE_COORDS, notesItems),
-      edges: NOTES_EDGES,
-      litCount: Math.min(notesItems.length, NOTES_DESKTOP_COORDS.length),
-      labelX: 382,
-      labelY: 190,
-    },
-    forge: {
-      domain: 'forge',
-      meta: AFFINITIES.forge,
-      slots: buildSlots('forge', FORGE_DESKTOP_COORDS, FORGE_MOBILE_COORDS, forgeItems),
-      edges: FORGE_EDGES,
-      litCount: Math.min(forgeItems.length, FORGE_DESKTOP_COORDS.length),
-      labelX: 1050,
-      labelY: 162,
-    },
+    notes: buildGraph('notes', notesItems, BOUNDS.notesDesktop, 386, 190),
+    forge: buildGraph('forge', forgeItems, BOUNDS.forgeDesktop, 1056, 166),
   };
 }

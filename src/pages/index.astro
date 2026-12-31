@@ -150,8 +150,8 @@ const clientPayload = JSON.stringify({
           <circle cx="210" cy="462" r="1.1" fill="#d9e3f5" />
         </g>
 
-        <line x1="720" y1="242" x2="520" y2="340" stroke="rgba(140,196,240,0.16)" stroke-width="0.9" stroke-dasharray="2 7" />
-        <line x1="720" y1="242" x2="962" y2="274" stroke="rgba(229,196,124,0.2)" stroke-width="0.9" stroke-dasharray="2 7" />
+        <line x1="720" y1="242" x2={notes.bridgeTarget[0]} y2={notes.bridgeTarget[1]} stroke="rgba(140,196,240,0.16)" stroke-width="0.9" stroke-dasharray="2 7" />
+        <line x1="720" y1="242" x2={forge.bridgeTarget[0]} y2={forge.bridgeTarget[1]} stroke="rgba(229,196,124,0.2)" stroke-width="0.9" stroke-dasharray="2 7" />
       </g>
 
       <g class="svg-origin" data-open-drawer role="button" tabindex="0" aria-label={ui.nav.drawerBtn}>
