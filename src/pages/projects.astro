@@ -65,8 +65,12 @@ buckets.forEach((ringItems, ringIdx) => {
 const enrichedProjects = projects.map((proj, index) => {
   const orbital = planetById.get(proj.id) ?? null;
   const color = orbital?.color ?? PLANET_PALETTE[index % PLANET_PALETTE.length];
-  const specSummary = proj.specs.map((s) => s.value).join(' · ');
-  const metaLine = [proj.categoryLabel, proj.year, specSummary].filter(Boolean).join(' · ');
+  // Keep the subtitle concise (category + year + primary spec tokens) so it stays on one line
+  const primarySpecTokens = (proj.specs[0]?.value ?? '')
+    .split(/\s*·\s*/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const metaTokens = [proj.categoryLabel, proj.year, ...primarySpecTokens].filter(Boolean);
 
   return {
     ...proj,
@@ -74,7 +78,7 @@ const enrichedProjects = projects.map((proj, index) => {
     onOrbit: Boolean(orbital),
     orbital,
     color,
-    metaLine,
+    metaTokens,
   };
 });
 
@@ -95,7 +99,7 @@ const clientPayload = {
     name: p.name,
     category: p.category,
     categoryLabel: p.categoryLabel,
-    metaLine: p.metaLine,
+    metaTokens: p.metaTokens,
     summary: p.summary,
     why: p.why,
     command: p.command ?? '',
@@ -381,13 +385,15 @@ const clientPayload = {
           <div class="orrery-dossier" id="orreryDossier">
             <div class="orrery-dossier__head">
               <h1 class="orrery-dossier__title" id="dossierTitle">{initialProject?.name}</h1>
-              <p
+              <div
                 class="orrery-dossier__meta"
                 id="dossierMeta"
                 style={`color: ${initialProject?.color ?? '#e5c47c'};`}
               >
-                {initialProject?.metaLine}
-              </p>
+                {initialProject?.metaTokens.map((tok) => (
+                  <span class="orrery-meta-tok">{tok}</span>
+                ))}
+              </div>
             </div>
 
             <p class="orrery-dossier__summary" id="dossierSummary">{initialProject?.summary}</p>
@@ -511,7 +517,7 @@ const clientPayload = {
       name: string;
       category: string;
       categoryLabel: string;
-      metaLine: string;
+      metaTokens: string[];
       summary: string;
       why: string;
       command: string;
@@ -689,7 +695,14 @@ const clientPayload = {
 
         if (titleEl) titleEl.textContent = active.name;
         if (metaEl) {
-          metaEl.textContent = active.metaLine;
+          metaEl.replaceChildren(
+            ...active.metaTokens.map((tok) => {
+              const span = document.createElement('span');
+              span.className = 'orrery-meta-tok';
+              span.textContent = tok;
+              return span;
+            }),
+          );
           metaEl.style.color = active.color;
         }
         if (summaryEl) summaryEl.textContent = active.summary;
@@ -1128,8 +1141,8 @@ const clientPayload = {
     .orrery-stage {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 26px 32px 16px;
-      min-height: calc(100vh - 160px);
+      padding: 18px 32px 8px;
+      min-height: calc(100vh - 180px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1144,14 +1157,14 @@ const clientPayload = {
     .orrery-grid {
       width: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: center;
-      gap: 44px;
+      gap: 40px;
     }
 
     .orrery-visual {
       width: 100%;
-      max-width: 660px;
+      max-width: 600px;
       aspect-ratio: 1 / 1;
       margin: 0 auto;
       display: flex;
@@ -1288,7 +1301,7 @@ const clientPayload = {
       display: flex;
       flex-direction: column;
       gap: 24px;
-      max-width: 520px;
+      max-width: 560px;
       width: 100%;
       min-height: 410px;
     }
@@ -1387,10 +1400,24 @@ const clientPayload = {
 
     .orrery-dossier__meta {
       margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 0;
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.6;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+    }
+
+    .orrery-dossier__meta :global(.orrery-meta-tok) {
+      white-space: nowrap;
+    }
+
+    .orrery-dossier__meta :global(.orrery-meta-tok + .orrery-meta-tok::before) {
+      content: '·';
+      margin: 0 8px;
+      opacity: 0.55;
     }
 
     .orrery-dossier__summary {
@@ -1423,11 +1450,15 @@ const clientPayload = {
 
     .orrery-cmd__code {
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 12px;
       color: #d6e2f5;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .orrery-cmd__code::-webkit-scrollbar {
+      display: none;
     }
 
     .orrery-cmd__btn {
