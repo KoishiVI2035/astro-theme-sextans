@@ -246,7 +246,7 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
         id: `forge-${proj.id}`,
         title: proj.name,
         date: proj.year,
-        href: '/projects/',
+        href: `/projects/#${proj.id}`,
         kindLabel: ui.home.kindProject(proj.categoryLabel),
       });
     }

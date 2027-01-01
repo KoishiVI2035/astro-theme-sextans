@@ -1,321 +1,1670 @@
 ---
-// Projects gallery (/projects/): museum-plaque spec sheet driven by sextans.config.ts.
+// Projects gallery (/projects/) powered by sextans.config.ts.
+// Fixed 3-orbit procedural orrery (max 9 on-orbit planets) paired with a single-line stepper
+// and an in-place expandable directory (auto-shown category filter only when > 4 projects).
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
-import { AFFINITIES } from '../data/astrolabe';
 
 const ui = getUI(config.site.lang);
+const projects = config.projects;
+
+const MAX_ON_ORBIT = 9;
+const ORBIT_RADII = [132, 214, 294] as const;
+const ORBIT_BASE_DEG = [-36, 138, 28] as const;
+const ORBIT_SPEED_DEG = [4.2, -2.7, 1.75] as const;
+const PLANET_PALETTE = ['#e5c47c', '#8cc4f0', '#7ce0cf'] as const;
+
+const onOrbitSlice = projects.slice(0, MAX_ON_ORBIT);
+const ringCount = Math.min(3, onOrbitSlice.length);
+const buckets: typeof onOrbitSlice[] = Array.from({ length: ringCount }, () => []);
+onOrbitSlice.forEach((item, idx) => {
+  buckets[idx % ringCount].push(item);
+});
+
+const planetById = new Map<
+  string,
+  {
+    ringIdx: number;
+    r: number;
+    baseDeg: number;
+    speedDeg: number;
+    color: string;
+    glowId: string;
+    tilt: number;
+    px: number;
+    py: number;
+  }
+>();
+
+buckets.forEach((ringItems, ringIdx) => {
+  const r = ORBIT_RADII[ringIdx];
+  const baseStart = ORBIT_BASE_DEG[ringIdx];
+  const speedDeg = ORBIT_SPEED_DEG[ringIdx];
+  const stepDeg = 360 / ringItems.length;
+
+  ringItems.forEach((proj, posIdx) => {
+    const baseDeg = baseStart + posIdx * stepDeg;
+    const rad = (baseDeg * Math.PI) / 180;
+    const colorIdx = (ringIdx + posIdx) % PLANET_PALETTE.length;
+    planetById.set(proj.id, {
+      ringIdx,
+      r,
+      baseDeg,
+      speedDeg,
+      color: PLANET_PALETTE[colorIdx],
+      glowId: `orreryGlow${colorIdx}`,
+      tilt: (ringIdx + posIdx) % 2 === 0 ? -22 : 18,
+      px: Number((370 + Math.cos(rad) * r).toFixed(2)),
+      py: Number((370 + Math.sin(rad) * r).toFixed(2)),
+    });
+  });
+});
+
+const enrichedProjects = projects.map((proj, index) => {
+  const orbital = planetById.get(proj.id) ?? null;
+  const color = orbital?.color ?? PLANET_PALETTE[index % PLANET_PALETTE.length];
+  const specSummary = proj.specs.map((s) => s.value).join(' · ');
+  const metaLine = [proj.categoryLabel, proj.year, specSummary].filter(Boolean).join(' · ');
+
+  return {
+    ...proj,
+    index,
+    onOrbit: Boolean(orbital),
+    orbital,
+    color,
+    metaLine,
+  };
+});
+
 const categories = Array.from(
-  new Map(config.projects.map((p) => [p.category, p.categoryLabel])).entries(),
-);
+  new Map(projects.map((p) => [p.category, p.categoryLabel])).entries(),
+).map(([key, label]) => ({
+  key,
+  label,
+  count: projects.filter((p) => p.category === key).length,
+}));
+
+const showCategoryFilter = projects.length > 4 && categories.length > 1;
+const initialProject = enrichedProjects[0] ?? null;
+
+const clientPayload = {
+  projects: enrichedProjects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    categoryLabel: p.categoryLabel,
+    metaLine: p.metaLine,
+    summary: p.summary,
+    why: p.why,
+    command: p.command ?? '',
+    repoUrl: p.repoUrl,
+    articleSlug: p.articleSlug ?? '',
+    color: p.color,
+    onOrbit: p.onOrbit,
+    orbital: p.orbital,
+  })),
+  showAllLabels: onOrbitSlice.length <= 4,
+  labels: {
+    allBtn: ui.projects.allBtn(enrichedProjects.length),
+    closeIndexBtn: ui.projects.closeIndexBtn,
+    copyCmd: ui.projects.copyCmd,
+    copiedCmd: ui.projects.copiedCmd,
+    copyFail: ui.projects.copyFail,
+    filterSyncHint: ui.projects.filterSyncHint,
+    filterActiveHint: ui.projects.filterActiveHint,
+  },
+};
 ---
 
 <BaseLayout title={ui.projects.title} description={ui.projects.description}>
   <SiteHeader active="projects" />
 
-  <main class="page-shell">
-    <div class="page-head">
-      <div>
-        <span class="page-head__eyebrow">{ui.projects.eyebrow}</span>
-        <h1 class="page-head__title">{ui.projects.heading}</h1>
-        <p class="page-head__desc">{ui.projects.lead}</p>
-      </div>
-      {categories.length > 1 && (
-        <div class="proj-tabs" role="tablist">
-          <button type="button" class="proj-tab is-active" data-cat="all">
-            {ui.projects.filterAll}
-          </button>
-          {categories.map(([cat, label]) => (
-            <button type="button" class="proj-tab" data-cat={cat}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+  <main class="orrery-stage">
+    {enrichedProjects.length === 0 ? (
+      <p class="orrery-empty">{ui.projects.empty}</p>
+    ) : (
+      <div class="orrery-grid">
+        <!-- Left: Fixed 3-Orbit Procedural Orrery (live differential revolution + hover braking) -->
+        <div class="orrery-visual" id="orreryVisual">
+          <svg
+            class="orrery-svg"
+            id="orrerySvg"
+            viewBox="0 0 740 740"
+            fill="none"
+            role="img"
+            aria-label={ui.projects.orreryAria}
+          >
+            <defs>
+              <radialGradient id="orrerySunHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f6e6bc" stop-opacity="0.45" />
+                <stop offset="35%" stop-color="#e5c47c" stop-opacity="0.12" />
+                <stop offset="100%" stop-color="#040812" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="orreryGlow0" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f6e6bc" stop-opacity="0.82" />
+                <stop offset="45%" stop-color="#e5c47c" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#e5c47c" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="orreryGlow1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e2f2ff" stop-opacity="0.82" />
+                <stop offset="45%" stop-color="#8cc4f0" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#8cc4f0" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="orreryGlow2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#d8fff6" stop-opacity="0.82" />
+                <stop offset="45%" stop-color="#7ce0cf" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#7ce0cf" stop-opacity="0" />
+              </radialGradient>
+            </defs>
 
-    <div class="proj-list">
-      {config.projects.map((proj, index) => (
-        <article class="proj-item" data-proj-cat={proj.category}>
-          <div class="proj-item__left">
-            <span class="proj-item__index">{String(index + 1).padStart(2, '0')}</span>
-            <div class="proj-item__head">
-              <h2>{proj.name}</h2>
-              <div class="proj-item__tags">
-                <span>{proj.categoryLabel}</span>
-                <span>·</span>
-                <span>{proj.year}</span>
-                {proj.affinities.map((k) => (
-                  <span style={`color: ${AFFINITIES[k].color};`}>{AFFINITIES[k].short}</span>
-                ))}
-              </div>
+            <!-- Outer engraved astrolabe bezel -->
+            <circle cx="370" cy="370" r="338" stroke="rgba(229,196,124,0.13)" stroke-width="1" />
+            <circle
+              id="orreryOuterDial"
+              cx="370"
+              cy="370"
+              r="328"
+              stroke="rgba(229,196,124,0.09)"
+              stroke-width="1"
+              stroke-dasharray="2 10"
+            />
+            <line x1="370" y1="20" x2="370" y2="36" stroke="rgba(229,196,124,0.42)" stroke-width="1" />
+            <line x1="370" y1="704" x2="370" y2="720" stroke="rgba(229,196,124,0.42)" stroke-width="1" />
+            <line x1="20" y1="370" x2="36" y2="370" stroke="rgba(229,196,124,0.42)" stroke-width="1" />
+            <line x1="704" y1="370" x2="720" y2="370" stroke="rgba(229,196,124,0.42)" stroke-width="1" />
+
+            <!-- Faint crosshairs -->
+            <line x1="68" y1="370" x2="672" y2="370" stroke="rgba(180,206,238,0.06)" stroke-width="0.8" />
+            <line x1="370" y1="68" x2="370" y2="672" stroke="rgba(180,206,238,0.06)" stroke-width="0.8" />
+
+            <!-- Dynamic orbits (capped at 3 concentric rings) -->
+            {buckets.map((_, ringIdx) => (
+              <circle
+                class={`orrery-orbit ${ringIdx === 0 ? 'is-active' : ''}`}
+                data-orbit-ring={ringIdx}
+                cx="370"
+                cy="370"
+                r={ORBIT_RADII[ringIdx]}
+                stroke={ringIdx === 0 ? initialProject?.color ?? '#e5c47c' : 'rgba(229,196,124,0.2)'}
+                stroke-width={ringIdx === 0 ? '1.3' : '0.9'}
+                stroke-dasharray={ringIdx === 0 ? '' : '4 6'}
+              />
+            ))}
+
+            <!-- Central Star Core -->
+            <g class="orrery-core">
+              <circle cx="370" cy="370" r="64" fill="url(#orrerySunHalo)" />
+              <circle
+                id="orreryCoreRing"
+                cx="370"
+                cy="370"
+                r="24"
+                stroke="rgba(229,196,124,0.3)"
+                stroke-width="0.9"
+                stroke-dasharray="2 4"
+              />
+              <path
+                class="orrery-core__star"
+                d="M370 354 Q370 370 386 370 Q370 370 370 386 Q370 370 354 370 Q370 370 370 354 Z"
+                fill="#e5c47c"
+              />
+              <circle cx="370" cy="370" r="3" fill="#ffffff" />
+            </g>
+
+            <!-- Live sightlines tracking hovered & selected planets -->
+            <line
+              id="orreryHoverSight"
+              x1="370"
+              y1="370"
+              x2="370"
+              y2="370"
+              stroke="#e5c47c"
+              stroke-opacity="0"
+              stroke-width="0.9"
+              stroke-dasharray="2 5"
+            />
+            <line
+              id="orreryActiveSight"
+              x1="370"
+              y1="370"
+              x2={initialProject?.orbital?.px ?? 370}
+              y2={initialProject?.orbital?.py ?? 370}
+              stroke={initialProject?.color ?? '#e5c47c'}
+              stroke-opacity="0.48"
+              stroke-width="1"
+              stroke-dasharray="4 5"
+            />
+
+            <!-- Procedural Planets (up to 9 on-orbit bodies) -->
+            {enrichedProjects
+              .filter((p) => p.orbital)
+              .map((p) => {
+                const orb = p.orbital!;
+                const isFirst = p.id === initialProject?.id;
+                return (
+                  <g
+                    class={`orrery-planet ${isFirst ? 'is-selected' : ''}`}
+                    data-planet-id={p.id}
+                    data-planet-cat={p.category}
+                    tabindex="0"
+                    role="button"
+                    aria-label={`${p.name} · ${p.categoryLabel}`}
+                    aria-pressed={isFirst ? 'true' : 'false'}
+                  >
+                    <g
+                      class="orrery-planet__pos"
+                      transform={`translate(${orb.px} ${orb.py})`}
+                    >
+                      <circle cx="0" cy="0" r="36" fill="transparent" />
+                      <g class="orrery-planet__visual">
+                        <circle
+                          class="orrery-planet__halo"
+                          cx="0"
+                          cy="0"
+                          r={isFirst ? '38' : '20'}
+                          fill={`url(#${orb.glowId})`}
+                        />
+                        <circle
+                          class="orrery-planet__reticle"
+                          cx="0"
+                          cy="0"
+                          r="26"
+                          stroke={orb.color}
+                          stroke-width="1"
+                          stroke-dasharray="3 4"
+                        />
+                        <ellipse
+                          class="orrery-planet__ring"
+                          cx="0"
+                          cy="0"
+                          rx="20"
+                          ry="6.5"
+                          transform={`rotate(${orb.tilt})`}
+                          stroke={orb.color}
+                          stroke-width="1"
+                        />
+                        <circle
+                          class="orrery-planet__body"
+                          cx="0"
+                          cy="0"
+                          r={isFirst ? '10' : '7.2'}
+                          fill="#071020"
+                          stroke={orb.color}
+                          stroke-width={isFirst ? '1.8' : '1.2'}
+                        />
+                        <circle
+                          class="orrery-planet__core"
+                          cx="0"
+                          cy="0"
+                          r={isFirst ? '4' : '2.4'}
+                          fill={isFirst ? '#ffffff' : orb.color}
+                        />
+                        <circle
+                          class="orrery-planet__moon"
+                          cx="14"
+                          cy="17"
+                          r="2"
+                          fill={orb.color}
+                        />
+                      </g>
+                    </g>
+
+                    <g
+                      class="orrery-planet__label"
+                      transform={`translate(${orb.px + 26} ${orb.py - 2})`}
+                    >
+                      <text
+                        class="orrery-planet__name"
+                        x="0"
+                        y="0"
+                        text-anchor="start"
+                        fill={isFirst ? '#f6f2ea' : '#9aaac4'}
+                      >
+                        {p.name}
+                      </text>
+                      <text
+                        class="orrery-planet__kind"
+                        x="0"
+                        y="17"
+                        text-anchor="start"
+                        fill="#7f91ad"
+                      >
+                        {p.categoryLabel}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+          </svg>
+        </div>
+
+        <!-- Right: Single-Line Stepper + Clean Dossier / In-Place Expandable Directory -->
+        <section class="orrery-panel" aria-live="polite">
+          <div class="orrery-toolbar">
+            <div class="orrery-stepper">
+              <button
+                type="button"
+                class="orrery-step-btn"
+                id="orreryPrev"
+                aria-label={ui.projects.prevLabel}
+                disabled={enrichedProjects.length <= 1}
+              >
+                ‹
+              </button>
+              <span class="orrery-counter" id="orreryCounter">
+                01 / {String(enrichedProjects.length).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                class="orrery-step-btn"
+                id="orreryNext"
+                aria-label={ui.projects.nextLabel}
+                disabled={enrichedProjects.length <= 1}
+              >
+                ›
+              </button>
             </div>
-            <p class="proj-item__summary">{proj.summary}</p>
-            <p class="proj-item__why">{proj.why}</p>
+
+            <button
+              type="button"
+              class="orrery-index-toggle"
+              id="orreryIndexToggle"
+              aria-expanded="false"
+            >
+              {ui.projects.allBtn(enrichedProjects.length)}
+            </button>
           </div>
 
-          <aside class="proj-plaque" aria-label={proj.name}>
-            <dl class="proj-specs">
-              {proj.specs.map((spec) => (
-                <div class="proj-specs__row">
-                  <dt>{spec.label}</dt>
-                  <dd>{spec.value}</dd>
-                </div>
-              ))}
-              <div class="proj-specs__row">
-                <dt>{ui.projects.repoLabel}</dt>
-                <dd>
-                  <a href={proj.repoUrl} target="_blank" rel="noopener noreferrer">
-                    {proj.repoLabel} ↗
-                  </a>
-                </dd>
-              </div>
-            </dl>
+          <!-- Mode 1: Clean Dossier View -->
+          <div class="orrery-dossier" id="orreryDossier">
+            <div class="orrery-dossier__head">
+              <h1 class="orrery-dossier__title" id="dossierTitle">{initialProject?.name}</h1>
+              <p
+                class="orrery-dossier__meta"
+                id="dossierMeta"
+                style={`color: ${initialProject?.color ?? '#e5c47c'};`}
+              >
+                {initialProject?.metaLine}
+              </p>
+            </div>
 
-            <div class="proj-actions">
-              {proj.articleSlug && (
-                <a href={`/blog/${proj.articleSlug}/`} class="proj-btn proj-btn--gold">
-                  {ui.projects.readNote}
-                </a>
-              )}
-              {proj.command && (
+            <p class="orrery-dossier__summary" id="dossierSummary">{initialProject?.summary}</p>
+            <p class="orrery-dossier__detail" id="dossierDetail">{initialProject?.why}</p>
+
+            <div
+              class="orrery-cmd"
+              id="dossierCmdWrap"
+              hidden={!initialProject?.command}
+            >
+              <code class="orrery-cmd__code" id="dossierCmdCode">{initialProject?.command}</code>
+              <button type="button" class="orrery-cmd__btn" id="dossierCopyBtn">
+                {ui.projects.copyCmd}
+              </button>
+            </div>
+
+            <div class="orrery-actions">
+              <a
+                class="orrery-btn-primary"
+                id="dossierRepoLink"
+                href={initialProject?.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={`border-color: ${initialProject?.color ?? '#e5c47c'};`}
+              >
+                {ui.projects.visitRepo}
+              </a>
+              <a
+                class="orrery-btn-note"
+                id="dossierNoteLink"
+                href={initialProject?.articleSlug ? `/blog/${initialProject.articleSlug}/` : '#'}
+                hidden={!initialProject?.articleSlug}
+              >
+                {ui.projects.readNote}
+              </a>
+            </div>
+          </div>
+
+          <!-- Mode 2: In-Place Directory View (replaces dossier cleanly) -->
+          <div class="orrery-directory" id="orreryDirectory" hidden>
+            {showCategoryFilter && (
+              <div class="orrery-filterbar" role="tablist" aria-label={ui.projects.filterAria}>
+                <div class="orrery-filterbar__tabs">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="orrery-filter-tab is-active"
+                    aria-selected="true"
+                    data-dir-filter="all"
+                  >
+                    <span>{ui.projects.filterAll}</span>
+                    <span class="orrery-filter-tab__n">{enrichedProjects.length}</span>
+                  </button>
+                  {categories.map((c) => (
+                    <button
+                      type="button"
+                      role="tab"
+                      class="orrery-filter-tab"
+                      aria-selected="false"
+                      data-dir-filter={c.key}
+                    >
+                      <span>{c.label}</span>
+                      <span class="orrery-filter-tab__n">{c.count}</span>
+                    </button>
+                  ))}
+                </div>
+                <span class="orrery-filterbar__hint" id="orreryFilterHint">
+                  {ui.projects.filterSyncHint}
+                </span>
+              </div>
+            )}
+
+            <div class="orrery-dir-list" id="orreryDirList">
+              {enrichedProjects.map((p) => (
                 <button
                   type="button"
-                  class="proj-btn"
-                  data-copy={proj.command}
-                  data-copied={ui.projects.copiedCmd}
-                  data-fail={ui.projects.copyFail}
+                  class={`orrery-dir-row ${p.id === initialProject?.id ? 'is-active' : ''} ${
+                    !p.onOrbit ? 'is-archived' : ''
+                  }`}
+                  data-dir-id={p.id}
+                  data-dir-cat={p.category}
+                  style={`--row-accent: ${p.color};`}
                 >
-                  {ui.projects.copyCmd}
+                  <span class="orrery-dir-row__left">
+                    <span class="orrery-dir-row__dot" aria-hidden="true"></span>
+                    <strong class="orrery-dir-row__name">{p.name}</strong>
+                  </span>
+                  <span class="orrery-dir-row__kind">
+                    {p.onOrbit
+                      ? p.categoryLabel
+                      : `${p.categoryLabel} · ${ui.projects.offOrbitSuffix}`}
+                  </span>
                 </button>
-              )}
-              {!proj.articleSlug && (
-                <a
-                  href={proj.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="proj-btn proj-btn--gold"
-                >
-                  {ui.projects.visitRepo}
-                </a>
-              )}
+              ))}
             </div>
-          </aside>
-        </article>
-      ))}
-    </div>
+          </div>
+        </section>
+      </div>
+    )}
   </main>
 
+  <script is:inline id="orreryData" type="application/json" set:html={JSON.stringify(clientPayload)} />
+
   <script>
-    function initProjectsPage() {
-      const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat]'));
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-proj-cat]'));
+    import { gsap } from 'gsap';
 
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          const cat = tab.dataset.cat || 'all';
-          tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
-          cards.forEach((card) => {
-            card.hidden = cat !== 'all' && card.dataset.projCat !== cat;
-          });
-        });
-      });
-
-      document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const text = btn.dataset.copy || '';
-          const prev = btn.textContent || 'Copy';
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.textContent = btn.dataset.copied || 'Copied ✓';
-            setTimeout(() => {
-              btn.textContent = prev;
-            }, 1800);
-          } catch {
-            btn.textContent = btn.dataset.fail || 'Copy failed';
-          }
-        });
-      });
+    interface OrbitalSpec {
+      ringIdx: number;
+      r: number;
+      baseDeg: number;
+      speedDeg: number;
+      color: string;
+      glowId: string;
+      tilt: number;
+      px: number;
+      py: number;
     }
 
-    document.addEventListener('astro:page-load', initProjectsPage);
+    interface ProjectPayload {
+      id: string;
+      name: string;
+      category: string;
+      categoryLabel: string;
+      metaLine: string;
+      summary: string;
+      why: string;
+      command: string;
+      repoUrl: string;
+      articleSlug: string;
+      color: string;
+      onOrbit: boolean;
+      orbital: OrbitalSpec | null;
+    }
+
+    interface OrreryPayload {
+      projects: ProjectPayload[];
+      showAllLabels: boolean;
+      labels: {
+        allBtn: string;
+        closeIndexBtn: string;
+        copyCmd: string;
+        copiedCmd: string;
+        copyFail: string;
+        filterSyncHint: string;
+        filterActiveHint: string;
+      };
+    }
+
+    const CX = 370;
+    const CY = 370;
+    let cleanupOrrery: (() => void) | null = null;
+
+    /**
+     * Place planet label safely inside the 740x740 SVG viewport without edge clipping.
+     */
+    function computeSafeLabel(px: number, py: number) {
+      if (py < 108) return { anchor: 'middle', lx: px, ly: py + 40 };
+      if (py > 632) return { anchor: 'middle', lx: px, ly: py - 42 };
+      if (px < 228) return { anchor: 'start', lx: px + 28, ly: py - 2 };
+      if (px > 512) return { anchor: 'end', lx: px - 28, ly: py - 2 };
+      const rightSide = px >= CX;
+      return {
+        anchor: rightSide ? 'start' : 'end',
+        lx: rightSide ? px + 26 : px - 26,
+        ly: py - 2,
+      };
+    }
+
+    /**
+     * Boot the live procedural 3-orbit orrery with Keplerian differential revolution,
+     * hover orbital braking, sightline tracking, and Astro ClientRouter cleanup.
+     */
+    function initOrreryPage() {
+      if (cleanupOrrery) {
+        cleanupOrrery();
+        cleanupOrrery = null;
+      }
+
+      const dataEl = document.getElementById('orreryData');
+      const svgEl = document.getElementById('orrerySvg');
+      if (!dataEl || !svgEl) return;
+
+      const payload = JSON.parse(dataEl.textContent || '{}') as OrreryPayload;
+      const projects = payload.projects || [];
+      if (projects.length === 0) return;
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ac = new AbortController();
+      const { signal } = ac;
+
+      const byId = new Map(projects.map((p) => [p.id, p]));
+      const hashId = window.location.hash.replace(/^#/, '');
+      let selectedId = byId.has(hashId) ? hashId : projects[0].id;
+      let hoveredId: string | null = null;
+      let indexOpen = false;
+      let activeFilter = 'all';
+      let isPointerOverStage = false;
+      let copyTimer: number | undefined;
+
+      const visualWrap = document.getElementById('orreryVisual');
+      const outerDial = document.getElementById('orreryOuterDial');
+      const coreRing = document.getElementById('orreryCoreRing');
+      const activeSight = document.getElementById('orreryActiveSight');
+      const hoverSight = document.getElementById('orreryHoverSight');
+      const orbitEls = Array.from(svgEl.querySelectorAll<SVGCircleElement>('[data-orbit-ring]'));
+
+      const counterEl = document.getElementById('orreryCounter');
+      const prevBtn = document.getElementById('orreryPrev') as HTMLButtonElement | null;
+      const nextBtn = document.getElementById('orreryNext') as HTMLButtonElement | null;
+      const indexToggleBtn = document.getElementById('orreryIndexToggle') as HTMLButtonElement | null;
+      const dossierEl = document.getElementById('orreryDossier');
+      const directoryEl = document.getElementById('orreryDirectory');
+      const filterHintEl = document.getElementById('orreryFilterHint');
+
+      const titleEl = document.getElementById('dossierTitle');
+      const metaEl = document.getElementById('dossierMeta');
+      const summaryEl = document.getElementById('dossierSummary');
+      const detailEl = document.getElementById('dossierDetail');
+      const cmdWrapEl = document.getElementById('dossierCmdWrap');
+      const cmdCodeEl = document.getElementById('dossierCmdCode');
+      const copyBtn = document.getElementById('dossierCopyBtn') as HTMLButtonElement | null;
+      const repoLinkEl = document.getElementById('dossierRepoLink') as HTMLAnchorElement | null;
+      const noteLinkEl = document.getElementById('dossierNoteLink') as HTMLAnchorElement | null;
+
+      const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-dir-filter]'));
+      const dirRows = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-dir-id]'));
+
+      interface PlanetNode {
+        proj: ProjectPayload;
+        orb: OrbitalSpec;
+        group: SVGGElement;
+        posGroup: SVGGElement;
+        reticle: SVGCircleElement;
+        halo: SVGCircleElement;
+        body: SVGCircleElement;
+        core: SVGCircleElement;
+        moon: SVGCircleElement;
+        labelGroup: SVGGElement;
+        nameText: SVGTextElement;
+        kindText: SVGTextElement;
+        angleDeg: number;
+        moonDeg: number;
+        px: number;
+        py: number;
+      }
+
+      const planetNodes = new Map<string, PlanetNode>();
+      svgEl.querySelectorAll<SVGGElement>('[data-planet-id]').forEach((group, idx) => {
+        const id = group.dataset.planetId || '';
+        const proj = byId.get(id);
+        if (!proj || !proj.orbital) return;
+        const posGroup = group.querySelector<SVGGElement>('.orrery-planet__pos');
+        const reticle = group.querySelector<SVGCircleElement>('.orrery-planet__reticle');
+        const halo = group.querySelector<SVGCircleElement>('.orrery-planet__halo');
+        const body = group.querySelector<SVGCircleElement>('.orrery-planet__body');
+        const core = group.querySelector<SVGCircleElement>('.orrery-planet__core');
+        const moon = group.querySelector<SVGCircleElement>('.orrery-planet__moon');
+        const labelGroup = group.querySelector<SVGGElement>('.orrery-planet__label');
+        const nameText = group.querySelector<SVGTextElement>('.orrery-planet__name');
+        const kindText = group.querySelector<SVGTextElement>('.orrery-planet__kind');
+        if (!posGroup || !reticle || !halo || !body || !core || !moon || !labelGroup || !nameText || !kindText) {
+          return;
+        }
+
+        planetNodes.set(id, {
+          proj,
+          orb: proj.orbital,
+          group,
+          posGroup,
+          reticle,
+          halo,
+          body,
+          core,
+          moon,
+          labelGroup,
+          nameText,
+          kindText,
+          angleDeg: proj.orbital.baseDeg,
+          moonDeg: idx * 75 + 40,
+          px: proj.orbital.px,
+          py: proj.orbital.py,
+        });
+      });
+
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+
+      /**
+       * Sync dossier text, stepper counter, directory rows, and SVG visual states.
+       */
+      function renderSelection(animateDossier: boolean) {
+        const idx = Math.max(
+          0,
+          projects.findIndex((p) => p.id === selectedId),
+        );
+        const active = projects[idx];
+        selectedId = active.id;
+
+        if (counterEl) counterEl.textContent = `${pad2(idx + 1)} / ${pad2(projects.length)}`;
+
+        if (titleEl) titleEl.textContent = active.name;
+        if (metaEl) {
+          metaEl.textContent = active.metaLine;
+          metaEl.style.color = active.color;
+        }
+        if (summaryEl) summaryEl.textContent = active.summary;
+        if (detailEl) detailEl.textContent = active.why;
+
+        if (cmdWrapEl && cmdCodeEl && copyBtn) {
+          cmdWrapEl.hidden = !active.command;
+          cmdCodeEl.textContent = active.command;
+          window.clearTimeout(copyTimer);
+          copyBtn.textContent = payload.labels.copyCmd;
+        }
+
+        if (repoLinkEl) {
+          repoLinkEl.href = active.repoUrl;
+          repoLinkEl.style.borderColor = active.color;
+        }
+
+        if (noteLinkEl) {
+          if (active.articleSlug) {
+            noteLinkEl.hidden = false;
+            noteLinkEl.href = `/blog/${active.articleSlug}/`;
+          } else {
+            noteLinkEl.hidden = true;
+          }
+        }
+
+        if (animateDossier && !reducedMotion && dossierEl && !indexOpen) {
+          gsap.fromTo(
+            dossierEl,
+            { opacity: 0.2, y: 10 },
+            { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', clearProps: 'transform,opacity' },
+          );
+        }
+
+        const effectiveFilter = indexOpen ? activeFilter : 'all';
+        dirRows.forEach((row) => {
+          const rid = row.dataset.dirId || '';
+          const rcat = row.dataset.dirCat || '';
+          row.classList.toggle('is-active', rid === selectedId);
+          row.hidden = effectiveFilter !== 'all' && rcat !== effectiveFilter;
+        });
+
+        filterBtns.forEach((btn) => {
+          const key = btn.dataset.dirFilter || 'all';
+          const isOn = key === effectiveFilter;
+          btn.classList.toggle('is-active', isOn);
+          btn.setAttribute('aria-selected', String(isOn));
+        });
+
+        if (filterHintEl) {
+          filterHintEl.textContent =
+            effectiveFilter === 'all'
+              ? payload.labels.filterSyncHint
+              : payload.labels.filterActiveHint;
+        }
+
+        syncOrreryVisualStates();
+      }
+
+      /**
+       * Sync planet highlight, hover emphasis, filter dimming, and orbit ring illumination.
+       */
+      function syncOrreryVisualStates() {
+        const active = byId.get(selectedId);
+        const effectiveFilter = indexOpen ? activeFilter : 'all';
+        const activeMatches =
+          Boolean(active) && (effectiveFilter === 'all' || active?.category === effectiveFilter);
+        const activeRingIdx = activeMatches ? (active?.orbital?.ringIdx ?? -1) : -1;
+        const hoverProj = hoveredId ? byId.get(hoveredId) : null;
+        const hoverRingIdx = hoverProj?.orbital?.ringIdx ?? -1;
+
+        orbitEls.forEach((el) => {
+          const rIdx = Number(el.dataset.orbitRing);
+          const isActiveRing = rIdx === activeRingIdx;
+          const isHoverRing = !isActiveRing && rIdx === hoverRingIdx;
+
+          if (isActiveRing && active) {
+            el.setAttribute('stroke', active.color);
+            el.setAttribute('stroke-width', '1.35');
+            el.setAttribute('stroke-dasharray', '');
+            el.setAttribute('stroke-opacity', '0.88');
+          } else if (isHoverRing && hoverProj) {
+            el.setAttribute('stroke', hoverProj.color);
+            el.setAttribute('stroke-width', '1.15');
+            el.setAttribute('stroke-dasharray', '6 5');
+            el.setAttribute('stroke-opacity', '0.62');
+          } else {
+            el.setAttribute('stroke', 'rgba(229,196,124,0.2)');
+            el.setAttribute('stroke-width', '0.9');
+            el.setAttribute('stroke-dasharray', '4 6');
+            el.setAttribute('stroke-opacity', '1');
+          }
+        });
+
+        planetNodes.forEach((node, id) => {
+          const matches = effectiveFilter === 'all' || node.proj.category === effectiveFilter;
+          const isSel = id === selectedId && matches;
+          const isHov = id === hoveredId && matches;
+
+          node.group.classList.toggle('is-selected', isSel);
+          node.group.classList.toggle('is-hovered', isHov);
+          node.group.classList.toggle('is-dimmed', !matches);
+          node.group.setAttribute('aria-pressed', String(isSel));
+
+          node.halo.setAttribute('r', isSel ? '38' : isHov ? '30' : '20');
+          node.body.setAttribute('r', isSel ? '10' : isHov ? '8.8' : '7.2');
+          node.body.setAttribute('stroke-width', isSel ? '1.8' : isHov ? '1.55' : '1.2');
+          node.core.setAttribute('r', isSel ? '4' : isHov ? '3.2' : '2.4');
+          node.core.setAttribute('fill', isSel || isHov ? '#ffffff' : node.orb.color);
+          node.nameText.setAttribute('fill', isSel || isHov ? '#f6f2ea' : '#9aaac4');
+
+          const showLabel = matches && (payload.showAllLabels || isSel || isHov);
+          node.labelGroup.classList.toggle('is-visible', showLabel);
+        });
+
+        updateSightlines();
+      }
+
+      /**
+       * Keep active & hover celestial sightlines locked onto current planet coordinates.
+       */
+      function updateSightlines() {
+        const effectiveFilter = indexOpen ? activeFilter : 'all';
+        const activeNode = planetNodes.get(selectedId);
+        const activeMatches =
+          Boolean(activeNode) &&
+          (effectiveFilter === 'all' || activeNode?.proj.category === effectiveFilter);
+
+        if (activeSight) {
+          if (activeNode && activeMatches) {
+            activeSight.setAttribute('x2', activeNode.px.toFixed(2));
+            activeSight.setAttribute('y2', activeNode.py.toFixed(2));
+            activeSight.setAttribute('stroke', activeNode.orb.color);
+            activeSight.setAttribute('stroke-opacity', '0.48');
+          } else {
+            activeSight.setAttribute('stroke-opacity', '0');
+          }
+        }
+
+        if (hoverSight) {
+          const hoverNode = hoveredId && hoveredId !== selectedId ? planetNodes.get(hoveredId) : null;
+          const hoverMatches =
+            Boolean(hoverNode) &&
+            (effectiveFilter === 'all' || hoverNode?.proj.category === effectiveFilter);
+          if (hoverNode && hoverMatches) {
+            hoverSight.setAttribute('x2', hoverNode.px.toFixed(2));
+            hoverSight.setAttribute('y2', hoverNode.py.toFixed(2));
+            hoverSight.setAttribute('stroke', hoverNode.orb.color);
+            hoverSight.setAttribute('stroke-opacity', '0.32');
+          } else {
+            hoverSight.setAttribute('stroke-opacity', '0');
+          }
+        }
+      }
+
+      /**
+       * Update planet SVG coordinates, satellite moon, targeting reticle, and safe non-clipping labels.
+       */
+      function paintPlanetPositions(reticleAngle: number, dialAngle: number) {
+        if (outerDial) {
+          outerDial.setAttribute('transform', `rotate(${dialAngle.toFixed(2)} ${CX} ${CY})`);
+        }
+        if (coreRing) {
+          coreRing.setAttribute('transform', `rotate(${(-dialAngle * 2.4).toFixed(2)} ${CX} ${CY})`);
+        }
+
+        planetNodes.forEach((node) => {
+          const rad = (node.angleDeg * Math.PI) / 180;
+          node.px = CX + Math.cos(rad) * node.orb.r;
+          node.py = CY + Math.sin(rad) * node.orb.r;
+
+          node.posGroup.setAttribute(
+            'transform',
+            `translate(${node.px.toFixed(2)} ${node.py.toFixed(2)})`,
+          );
+
+          const mRad = (node.moonDeg * Math.PI) / 180;
+          node.moon.setAttribute('cx', (Math.cos(mRad) * 22).toFixed(2));
+          node.moon.setAttribute('cy', (Math.sin(mRad) * 22).toFixed(2));
+
+          node.reticle.setAttribute('transform', `rotate(${reticleAngle.toFixed(2)})`);
+
+          const labelPos = computeSafeLabel(node.px, node.py);
+          node.labelGroup.setAttribute(
+            'transform',
+            `translate(${labelPos.lx.toFixed(2)} ${labelPos.ly.toFixed(2)})`,
+          );
+          node.nameText.setAttribute('text-anchor', labelPos.anchor);
+          node.kindText.setAttribute('text-anchor', labelPos.anchor);
+        });
+
+        updateSightlines();
+      }
+
+      function setIndexOpen(nextOpen: boolean) {
+        indexOpen = nextOpen;
+        if (!indexOpen) activeFilter = 'all';
+        if (dossierEl) dossierEl.hidden = indexOpen;
+        if (directoryEl) directoryEl.hidden = !indexOpen;
+        if (indexToggleBtn) {
+          indexToggleBtn.setAttribute('aria-expanded', String(indexOpen));
+          indexToggleBtn.classList.toggle('is-open', indexOpen);
+          indexToggleBtn.textContent = indexOpen
+            ? payload.labels.closeIndexBtn
+            : payload.labels.allBtn;
+        }
+        renderSelection(false);
+      }
+
+      function selectProject(id: string, closeDirectory: boolean) {
+        selectedId = id;
+        if (closeDirectory && indexOpen) {
+          setIndexOpen(false);
+        } else {
+          renderSelection(true);
+        }
+      }
+
+      function stepProject(delta: number) {
+        const idx = projects.findIndex((p) => p.id === selectedId);
+        const nextIdx = (idx + delta + projects.length) % projects.length;
+        selectProject(projects[nextIdx].id, true);
+      }
+
+      planetNodes.forEach((node, id) => {
+        node.group.addEventListener(
+          'pointerenter',
+          () => {
+            hoveredId = id;
+            syncOrreryVisualStates();
+          },
+          { signal },
+        );
+        node.group.addEventListener(
+          'pointerleave',
+          () => {
+            if (hoveredId === id) {
+              hoveredId = null;
+              syncOrreryVisualStates();
+            }
+          },
+          { signal },
+        );
+        node.group.addEventListener(
+          'focus',
+          () => {
+            hoveredId = id;
+            syncOrreryVisualStates();
+          },
+          { signal },
+        );
+        node.group.addEventListener(
+          'blur',
+          () => {
+            if (hoveredId === id) {
+              hoveredId = null;
+              syncOrreryVisualStates();
+            }
+          },
+          { signal },
+        );
+        node.group.addEventListener('click', () => selectProject(id, true), { signal });
+        node.group.addEventListener(
+          'keydown',
+          (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectProject(id, true);
+            }
+          },
+          { signal },
+        );
+      });
+
+      visualWrap?.addEventListener(
+        'pointerenter',
+        () => {
+          isPointerOverStage = true;
+        },
+        { signal },
+      );
+      visualWrap?.addEventListener(
+        'pointerleave',
+        () => {
+          isPointerOverStage = false;
+          hoveredId = null;
+          syncOrreryVisualStates();
+        },
+        { signal },
+      );
+
+      prevBtn?.addEventListener('click', () => stepProject(-1), { signal });
+      nextBtn?.addEventListener('click', () => stepProject(1), { signal });
+      indexToggleBtn?.addEventListener('click', () => setIndexOpen(!indexOpen), { signal });
+
+      dirRows.forEach((row) => {
+        const id = row.dataset.dirId || '';
+        row.addEventListener(
+          'pointerenter',
+          () => {
+            hoveredId = id;
+            syncOrreryVisualStates();
+          },
+          { signal },
+        );
+        row.addEventListener(
+          'pointerleave',
+          () => {
+            if (hoveredId === id) {
+              hoveredId = null;
+              syncOrreryVisualStates();
+            }
+          },
+          { signal },
+        );
+        row.addEventListener('click', () => selectProject(id, true), { signal });
+      });
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener(
+          'click',
+          () => {
+            activeFilter = btn.dataset.dirFilter || 'all';
+            const matches =
+              activeFilter === 'all'
+                ? projects
+                : projects.filter((p) => p.category === activeFilter);
+            if (matches.length > 0 && !matches.some((p) => p.id === selectedId)) {
+              selectedId = matches[0].id;
+            }
+            renderSelection(false);
+          },
+          { signal },
+        );
+      });
+
+      copyBtn?.addEventListener(
+        'click',
+        async () => {
+          const active = byId.get(selectedId);
+          if (!active?.command || !copyBtn) return;
+          try {
+            await navigator.clipboard.writeText(active.command);
+            copyBtn.textContent = payload.labels.copiedCmd;
+            window.clearTimeout(copyTimer);
+            copyTimer = window.setTimeout(() => {
+              copyBtn.textContent = payload.labels.copyCmd;
+            }, 1800);
+          } catch {
+            copyBtn.textContent = payload.labels.copyFail;
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          const tag = (e.target as HTMLElement | null)?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepProject(-1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepProject(1);
+          } else if (e.key === 'Escape' && indexOpen) {
+            setIndexOpen(false);
+          }
+        },
+        { signal },
+      );
+
+      paintPlanetPositions(0, 0);
+      renderSelection(false);
+
+      if (!reducedMotion) {
+        gsap.fromTo(
+          '.orrery-orbit',
+          { opacity: 0, scale: 0.88, transformOrigin: '370px 370px' },
+          { opacity: 1, scale: 1, duration: 0.65, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity' },
+        );
+        gsap.fromTo(
+          '.orrery-panel',
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.5, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' },
+        );
+      }
+
+      let rafId = 0;
+      let lastTs = performance.now();
+      let timeScale = 1;
+      let reticleAngle = 0;
+      let dialAngle = 0;
+
+      const tick = (now: number) => {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const targetScale = hoveredId ? 0.06 : isPointerOverStage ? 0.28 : 1;
+        timeScale += (targetScale - timeScale) * Math.min(1, dt * 6);
+
+        reticleAngle = (reticleAngle + dt * 16) % 360;
+        dialAngle = (dialAngle + dt * 0.65 * timeScale) % 360;
+
+        planetNodes.forEach((node) => {
+          node.angleDeg = (node.angleDeg + node.orb.speedDeg * dt * timeScale) % 360;
+          node.moonDeg = (node.moonDeg + 30 * dt * Math.max(0.35, timeScale)) % 360;
+        });
+
+        paintPlanetPositions(reticleAngle, dialAngle);
+        rafId = window.requestAnimationFrame(tick);
+      };
+
+      if (!reducedMotion) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      cleanupOrrery = () => {
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(copyTimer);
+        ac.abort();
+      };
+    }
+
+    document.addEventListener('astro:page-load', initOrreryPage);
+    document.addEventListener('astro:before-swap', () => {
+      if (cleanupOrrery) {
+        cleanupOrrery();
+        cleanupOrrery = null;
+      }
+    });
   </script>
 
   <style>
-    .proj-tabs {
-      display: inline-flex;
-      gap: 8px;
+    .orrery-stage {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 26px 32px 16px;
+      min-height: calc(100vh - 160px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .proj-tab {
-      cursor: pointer;
-      min-height: 38px;
-      padding: 0 14px;
-      background: transparent;
-      border: 1px solid rgba(236, 231, 221, 0.16);
+    .orrery-empty {
+      margin: 0;
       color: var(--ink-muted);
-      font-size: 13.5px;
+      font-size: 15px;
     }
 
-    .proj-tab:hover,
-    .proj-tab.is-active {
-      border-color: var(--gold);
-      background: rgba(229, 196, 124, 0.1);
-      color: var(--ink-strong);
-    }
-
-    .proj-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .proj-item {
-      padding: 36px 0;
-      border-bottom: 1px solid var(--rule);
+    .orrery-grid {
+      width: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr);
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: center;
       gap: 44px;
-      align-items: start;
     }
 
-    .proj-item[hidden] {
-      display: none;
+    .orrery-visual {
+      width: 100%;
+      max-width: 660px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .proj-item__left {
+    .orrery-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .orrery-orbit {
+      transition: stroke 260ms ease, stroke-width 260ms ease, stroke-opacity 260ms ease;
+    }
+
+    .orrery-core__star {
+      transform-origin: 370px 370px;
+      animation: coreBreathe 5.4s ease-in-out infinite;
+    }
+
+    @keyframes coreBreathe {
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 0.92;
+      }
+      50% {
+        transform: scale(1.09);
+        opacity: 1;
+      }
+    }
+
+    .orrery-planet {
+      cursor: pointer;
+      outline: none;
+      transition: opacity 240ms ease;
+    }
+
+    .orrery-planet.is-dimmed {
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    .orrery-planet__visual {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .orrery-planet.is-hovered .orrery-planet__visual {
+      transform: scale(1.1);
+    }
+
+    .orrery-planet__halo {
+      opacity: 0.36;
+      transition: opacity 240ms ease;
+    }
+
+    .orrery-planet.is-hovered .orrery-planet__halo {
+      opacity: 0.72;
+    }
+
+    .orrery-planet.is-selected .orrery-planet__halo {
+      opacity: 0.95;
+    }
+
+    .orrery-planet__reticle {
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .orrery-planet.is-hovered .orrery-planet__reticle {
+      opacity: 0.52;
+    }
+
+    .orrery-planet.is-selected .orrery-planet__reticle {
+      opacity: 0.92;
+    }
+
+    .orrery-planet__ring {
+      stroke-opacity: 0.34;
+      transition: stroke-opacity 240ms ease;
+    }
+
+    .orrery-planet.is-hovered .orrery-planet__ring {
+      stroke-opacity: 0.68;
+    }
+
+    .orrery-planet.is-selected .orrery-planet__ring {
+      stroke-opacity: 0.88;
+    }
+
+    .orrery-planet__moon {
+      opacity: 0.44;
+      transition: opacity 240ms ease;
+    }
+
+    .orrery-planet.is-selected .orrery-planet__moon,
+    .orrery-planet.is-hovered .orrery-planet__moon {
+      opacity: 0.92;
+    }
+
+    .orrery-planet__label {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
+    .orrery-planet__label.is-visible {
+      opacity: 1;
+    }
+
+    .orrery-planet__name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      user-select: none;
+    }
+
+    .orrery-planet__kind {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .orrery-planet:focus-visible .orrery-planet__reticle {
+      opacity: 1;
+    }
+
+    .orrery-panel {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 24px;
+      max-width: 520px;
+      width: 100%;
+      min-height: 410px;
     }
 
-    .proj-item__index {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.16em;
-      color: var(--gold);
-    }
-
-    .proj-item__head {
+    .orrery-toolbar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--rule-gold);
+    }
+
+    .orrery-stepper {
+      display: inline-flex;
+      align-items: center;
       gap: 14px;
     }
 
-    .proj-item__head h2 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 600;
-      color: var(--ink-strong);
-    }
-
-    .proj-item__tags {
-      display: inline-flex;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink-dim);
-    }
-
-    .proj-item__summary {
-      margin: 4px 0 0;
-      font-size: 15.5px;
-      color: var(--ink-strong);
-    }
-
-    .proj-item__why {
-      margin: 0;
-      font-size: 14.5px;
-      line-height: 1.85;
-      color: var(--ink-muted);
-    }
-
-    .proj-item__why strong {
-      color: var(--gold);
-      font-weight: 500;
-    }
-
-    .proj-plaque {
-      padding-top: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .proj-specs {
-      margin: 0;
-      border-top: 1px solid rgba(229, 196, 124, 0.22);
-    }
-
-    .proj-specs__row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--rule);
-      font-size: 13px;
-    }
-
-    .proj-specs__row dt {
-      color: var(--ink-dim);
-      white-space: nowrap;
-    }
-
-    .proj-specs__row dd {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--ink-body);
-      text-align: right;
-    }
-
-    .proj-specs__row dd a {
-      color: var(--gold);
-    }
-
-    .proj-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .proj-btn {
+    .orrery-step-btn {
       cursor: pointer;
-      min-height: 36px;
-      padding: 0 14px;
+      width: 32px;
+      height: 32px;
       background: transparent;
-      border: 1px solid rgba(236, 231, 221, 0.2);
-      color: var(--ink-body);
-      font-size: 13px;
+      border: 1px solid rgba(236, 231, 221, 0.16);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
 
-    .proj-btn:hover {
+    .orrery-step-btn:hover:not(:disabled) {
       border-color: var(--gold);
       color: var(--gold);
     }
 
-    .proj-btn--gold {
-      border-color: rgba(229, 196, 124, 0.42);
-      color: var(--gold);
+    .orrery-step-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
     }
 
-    .proj-btn--gold:hover {
+    .orrery-counter {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      color: var(--ink-strong);
+    }
+
+    .orrery-index-toggle {
+      cursor: pointer;
+      height: 32px;
+      padding: 0 12px;
+      background: transparent;
+      border: 1px solid rgba(229, 196, 124, 0.28);
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .orrery-index-toggle:hover,
+    .orrery-index-toggle.is-open {
+      border-color: var(--gold);
+      background: rgba(229, 196, 124, 0.12);
+      color: var(--ink-strong);
+    }
+
+    .orrery-dossier {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .orrery-dossier[hidden] {
+      display: none;
+    }
+
+    .orrery-dossier__head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .orrery-dossier__title {
+      margin: 0;
+      font-size: clamp(30px, 3.2vw, 42px);
+      line-height: 1.15;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: 0.02em;
+    }
+
+    .orrery-dossier__meta {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+    }
+
+    .orrery-dossier__summary {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.85;
+      color: var(--ink-strong);
+    }
+
+    .orrery-dossier__detail {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.9;
+      color: var(--ink-muted);
+    }
+
+    .orrery-cmd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-top: 1px solid rgba(229, 196, 124, 0.18);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .orrery-cmd[hidden] {
+      display: none;
+    }
+
+    .orrery-cmd__code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #d6e2f5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .orrery-cmd__btn {
+      cursor: pointer;
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      background: transparent;
+      border: 1px solid rgba(229, 196, 124, 0.34);
+      color: var(--gold);
+      font-size: 12.5px;
+    }
+
+    .orrery-cmd__btn:hover {
       background: rgba(229, 196, 124, 0.12);
     }
 
-    @media (max-width: 820px) {
-      .proj-item {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
+    .orrery-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      padding-top: 4px;
+    }
+
+    .orrery-btn-primary {
+      min-height: 40px;
+      padding: 0 20px;
+      border: 1px solid var(--gold);
+      background: rgba(229, 196, 124, 0.08);
+      color: var(--ink-strong);
+      font-size: 14.5px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .orrery-btn-primary:hover {
+      background: rgba(229, 196, 124, 0.18);
+      color: #ffffff;
+    }
+
+    .orrery-btn-note {
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    .orrery-btn-note[hidden] {
+      display: none;
+    }
+
+    .orrery-btn-note:hover {
+      color: var(--gold);
+    }
+
+    .orrery-directory {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .orrery-directory[hidden] {
+      display: none;
+    }
+
+    .orrery-filterbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(236, 231, 221, 0.1);
+    }
+
+    .orrery-filterbar__tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .orrery-filter-tab {
+      cursor: pointer;
+      padding: 0 0 5px;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid transparent;
+      color: var(--ink-dim);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .orrery-filter-tab:hover {
+      color: var(--gold);
+    }
+
+    .orrery-filter-tab.is-active {
+      border-bottom-color: var(--gold);
+      color: var(--ink-strong);
+    }
+
+    .orrery-filter-tab__n {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5c6e8a;
+    }
+
+    .orrery-filter-tab.is-active .orrery-filter-tab__n {
+      color: var(--gold);
+    }
+
+    .orrery-filterbar__hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #6e809d;
+      white-space: nowrap;
+    }
+
+    .orrery-dir-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .orrery-dir-row {
+      cursor: pointer;
+      width: 100%;
+      padding: 13px 12px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(236, 231, 221, 0.09);
+      border-left: 2px solid transparent;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .orrery-dir-row[hidden] {
+      display: none;
+    }
+
+    .orrery-dir-row:hover {
+      background: rgba(229, 196, 124, 0.06);
+    }
+
+    .orrery-dir-row.is-active {
+      background: rgba(229, 196, 124, 0.08);
+      border-left-color: var(--row-accent, var(--gold));
+    }
+
+    .orrery-dir-row__left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .orrery-dir-row__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--row-accent, var(--gold));
+      opacity: 0.55;
+      flex: 0 0 auto;
+    }
+
+    .orrery-dir-row.is-active .orrery-dir-row__dot {
+      opacity: 1;
+    }
+
+    .orrery-dir-row.is-archived .orrery-dir-row__dot {
+      opacity: 0.25;
+    }
+
+    .orrery-dir-row__name {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: #c8d4e6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .orrery-dir-row.is-active .orrery-dir-row__name {
+      color: var(--ink-strong);
+    }
+
+    .orrery-dir-row.is-archived .orrery-dir-row__name {
+      color: var(--ink-dim);
+    }
+
+    .orrery-dir-row__kind {
+      font-size: 12.5px;
+      color: var(--ink-dim);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 960px) {
+      .orrery-stage {
+        padding: 18px 20px 8px;
+        min-height: auto;
+        align-items: flex-start;
       }
-      .proj-plaque {
-        padding-top: 0;
+
+      .orrery-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .orrery-visual {
+        max-width: 390px;
+      }
+
+      .orrery-panel {
+        max-width: none;
+        min-height: auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orrery-core__star {
+        animation: none;
+      }
+      .orrery-orbit,
+      .orrery-planet,
+      .orrery-planet__visual,
+      .orrery-planet__halo,
+      .orrery-planet__reticle,
+      .orrery-planet__ring,
+      .orrery-planet__moon,
+      .orrery-planet__label {
+        transition: none;
       }
     }
   </style>
