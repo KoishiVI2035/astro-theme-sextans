@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import config from '../../../sextans.config';
 import { getUI } from '../../i18n';
+import { withBase } from '../../utils/url';
 import { AFFINITIES, AFFINITY_LIST, primaryPostAffinity, resolvePostAffinities } from '../../data/astrolabe';
 
 const ui = getUI(config.site.lang);
@@ -89,7 +90,7 @@ const years = Array.from(new Set(enriched.map((p) => p.year))).sort((a, b) => b 
             <div class="year-group__list">
               {yearPosts.map((p) => (
                 <a
-                  href={`/blog/${p.id}/`}
+                  href={withBase(`/blog/${p.id}/`)}
                   class="archive-row"
                   data-post-row
                   data-affinities={p.affinities.join(',')}

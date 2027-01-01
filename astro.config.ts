@@ -11,9 +11,11 @@ try {
 }
 
 const SITE_URL = process.env.SITE_URL || sextansConfig.site.url || 'https://example.com';
+const BASE_PATH = process.env.SITE_BASE || '/';
 
 export default defineConfig({
   site: SITE_URL,
+  base: BASE_PATH,
   integrations: [mdx(), sitemap()],
   markdown: {
     shikiConfig: {

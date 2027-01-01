@@ -7,6 +7,7 @@ import EtchedSkyline from '../components/EtchedSkyline.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
 import { buildConstellations, type ConstellationGraph } from '../data/astrolabe';
+import { withBase } from '../utils/url';
 
 const ui = getUI(config.site.lang);
 const allPosts = (await getCollection('blog')).filter((p) => !p.data.draft);
@@ -45,6 +46,8 @@ const clientPayload = JSON.stringify({
   defaultDomain,
   totalPostCount,
   totalProjectCount,
+  blogHref: withBase('/blog/'),
+  projectsHref: withBase('/projects/'),
   domains: { notes, forge },
   labels: {
     litProgress: {
@@ -316,8 +319,8 @@ const clientPayload = JSON.stringify({
     </div>
 
     <nav class="desktop-nav" aria-label="Primary navigation">
-      <a href="/blog/">{ui.nav.archive}</a>
-      <a href="/projects/">{ui.nav.projects}</a>
+      <a href={withBase('/blog/')}>{ui.nav.archive}</a>
+      <a href={withBase('/projects/')}>{ui.nav.projects}</a>
       <button type="button" class="desktop-nav__drawer-btn" data-open-drawer>
         {ui.nav.drawerBtn}
       </button>
@@ -337,8 +340,8 @@ const clientPayload = JSON.stringify({
       </div>
       <div class="desktop-panel__list" id="desktopPanelList"></div>
       <div class="desktop-panel__foot">
-        <a id="desktopPanelMore" href="/blog/">{ui.home.allPostsLink(totalPostCount)}</a>
-        <a href="/projects/">{ui.home.allProjectsLink(totalProjectCount)}</a>
+        <a id="desktopPanelMore" href={withBase('/blog/')}>{ui.home.allPostsLink(totalPostCount)}</a>
+        <a href={withBase('/projects/')}>{ui.home.allProjectsLink(totalProjectCount)}</a>
       </div>
     </aside>
   </div>
@@ -352,8 +355,8 @@ const clientPayload = JSON.stringify({
         {config.site.subtitle && <span class="mobile-header__ch">{config.site.subtitle}</span>}
       </button>
       <nav class="mobile-header__nav" aria-label="Mobile navigation">
-        <a href="/blog/">{ui.nav.archive}</a>
-        <a href="/projects/">{ui.nav.projects}</a>
+        <a href={withBase('/blog/')}>{ui.nav.archive}</a>
+        <a href={withBase('/projects/')}>{ui.nav.projects}</a>
         <button type="button" class="mobile-header__about" data-open-drawer>{ui.nav.about}</button>
       </nav>
     </header>
@@ -418,8 +421,8 @@ const clientPayload = JSON.stringify({
     <main class="mobile-feed">
       <div class="mobile-feed__list" id="mobileFeedList"></div>
       <div class="mobile-feed__actions">
-        <a href="/blog/" class="mobile-action mobile-action--gold">{ui.home.allPostsLink(totalPostCount)}</a>
-        <a href="/projects/" class="mobile-action">{ui.home.allProjectsLink(totalProjectCount)}</a>
+        <a href={withBase('/blog/')} class="mobile-action mobile-action--gold">{ui.home.allPostsLink(totalPostCount)}</a>
+        <a href={withBase('/projects/')} class="mobile-action">{ui.home.allProjectsLink(totalProjectCount)}</a>
       </div>
     </main>
   </div>
@@ -454,11 +457,11 @@ const clientPayload = JSON.stringify({
       </div>
 
       <div class="drawer-sheet__foot">
-        <a href="/about/">{ui.home.drawerAboutLink}</a>
+        <a href={withBase('/about/')}>{ui.home.drawerAboutLink}</a>
         <div class="drawer-sheet__links">
           {config.profile.links.map((link) => (
             <a
-              href={link.href}
+              href={withBase(link.href)}
               target={link.external ? '_blank' : undefined}
               rel={link.external ? 'noopener noreferrer' : undefined}
             >
@@ -508,6 +511,8 @@ const clientPayload = JSON.stringify({
       defaultDomain: 'notes' | 'forge';
       totalPostCount: number;
       totalProjectCount: number;
+      blogHref: string;
+      projectsHref: string;
       domains: Record<'notes' | 'forge', GraphClient>;
       labels: {
         litProgress: Record<'notes' | 'forge', string>;
@@ -774,7 +779,7 @@ const clientPayload = JSON.stringify({
           btn.classList.toggle('is-active', btn.dataset.domainBtn === activeDomain);
         });
 
-        desktopMore.href = activeDomain === 'forge' ? '/projects/' : '/blog/';
+        desktopMore.href = activeDomain === 'forge' ? payload.projectsHref : payload.blogHref;
         desktopMore.textContent =
           activeDomain === 'forge' ? payload.labels.allProjectsLink : payload.labels.allPostsLink;
 

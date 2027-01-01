@@ -5,6 +5,7 @@ import '../styles/global.css';
 import CrestLogo from '../components/CrestLogo.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
+import { withBase } from '../utils/url';
 
 interface Props {
   title?: string;
@@ -31,7 +32,7 @@ const baseTitle = config.site.subtitle
 const fullTitle = title ? `${title} · ${config.site.title}` : baseTitle;
 const siteOrigin = Astro.site ?? config.site.url ?? Astro.url.origin;
 const canonicalURL = new URL(Astro.url.pathname, siteOrigin).href;
-const resolvedOgImage = new URL(ogImage, siteOrigin).href;
+const resolvedOgImage = new URL(withBase(ogImage), siteOrigin).href;
 const starWarpEnabled = config.features.starWarp;
 const fontHref =
   config.site.lang === 'zh'
@@ -62,9 +63,9 @@ const fontHref =
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <link rel="alternate" type="application/rss+xml" title={config.site.title} href="/rss.xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={config.site.title} href={withBase('/rss.xml')} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -100,17 +101,17 @@ const fontHref =
       !hideFooter && (
         <footer class="site-footer">
           <div class="site-footer__inner">
-            <a class="site-footer__brand" href="/">
+            <a class="site-footer__brand" href={withBase('/')}>
               <CrestLogo size={20} variant="mono" />
               <span>{baseTitle}</span>
             </a>
             <div class="site-footer__links">
-              <a href="/blog/">{ui.nav.archive}</a>
-              <a href="/projects/">{ui.nav.projects}</a>
-              <a href="/about/">{ui.nav.about}</a>
+              <a href={withBase('/blog/')}>{ui.nav.archive}</a>
+              <a href={withBase('/projects/')}>{ui.nav.projects}</a>
+              <a href={withBase('/about/')}>{ui.nav.about}</a>
               {config.profile.links.map((link) => (
                 <a
-                  href={link.href}
+                  href={withBase(link.href)}
                   target={link.external ? '_blank' : undefined}
                   rel={link.external ? 'noopener noreferrer' : undefined}
                 >

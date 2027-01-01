@@ -6,6 +6,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
+import { withBase } from '../utils/url';
 
 const ui = getUI(config.site.lang);
 const projects = config.projects;
@@ -104,7 +105,7 @@ const clientPayload = {
     why: p.why,
     command: p.command ?? '',
     repoUrl: p.repoUrl,
-    articleSlug: p.articleSlug ?? '',
+    articleHref: p.articleSlug ? withBase(`/blog/${p.articleSlug}/`) : '',
     color: p.color,
     onOrbit: p.onOrbit,
     orbital: p.orbital,
@@ -424,7 +425,7 @@ const clientPayload = {
               <a
                 class="orrery-btn-note"
                 id="dossierNoteLink"
-                href={initialProject?.articleSlug ? `/blog/${initialProject.articleSlug}/` : '#'}
+                href={initialProject?.articleSlug ? withBase(`/blog/${initialProject.articleSlug}/`) : '#'}
                 hidden={!initialProject?.articleSlug}
               >
                 {ui.projects.readNote}
@@ -522,7 +523,7 @@ const clientPayload = {
       why: string;
       command: string;
       repoUrl: string;
-      articleSlug: string;
+      articleHref: string;
       color: string;
       onOrbit: boolean;
       orbital: OrbitalSpec | null;
@@ -721,9 +722,9 @@ const clientPayload = {
         }
 
         if (noteLinkEl) {
-          if (active.articleSlug) {
+          if (active.articleHref) {
             noteLinkEl.hidden = false;
-            noteLinkEl.href = `/blog/${active.articleSlug}/`;
+            noteLinkEl.href = active.articleHref;
           } else {
             noteLinkEl.hidden = true;
           }

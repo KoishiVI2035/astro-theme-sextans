@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
+import { withBase } from '../utils/url';
 import type { ConstellationDomainConfig, ConstellationPreset, DomainKey } from '../types/config';
 
 export interface AffinityMeta extends ConstellationDomainConfig {
@@ -238,7 +239,7 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
         id: `forge-${proj.id}`,
         title: `${proj.name} · ${linkedPost.data.title}`,
         date: linkedPost.data.pubDate.toISOString().slice(0, 10),
-        href: `/blog/${linkedPost.id}/`,
+        href: withBase(`/blog/${linkedPost.id}/`),
         kindLabel: ui.home.kindProject(proj.categoryLabel),
       });
     } else {
@@ -246,7 +247,7 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
         id: `forge-${proj.id}`,
         title: proj.name,
         date: proj.year,
-        href: `/projects/#${proj.id}`,
+        href: withBase(`/projects/#${proj.id}`),
         kindLabel: ui.home.kindProject(proj.categoryLabel),
       });
     }
@@ -259,7 +260,7 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
         id: `post-${post.id}`,
         title: post.data.title,
         date: post.data.pubDate.toISOString().slice(0, 10),
-        href: `/blog/${post.id}/`,
+        href: withBase(`/blog/${post.id}/`),
         kindLabel: ui.home.kindForgePost,
       });
     }
@@ -271,7 +272,7 @@ export function buildConstellations(posts: CollectionEntry<'blog'>[]): {
       id: `post-${post.id}`,
       title: post.data.title,
       date: post.data.pubDate.toISOString().slice(0, 10),
-      href: `/blog/${post.id}/`,
+      href: withBase(`/blog/${post.id}/`),
       kindLabel: ui.home.kindNotePost,
     }));
 

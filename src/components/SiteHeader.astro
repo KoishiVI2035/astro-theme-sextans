@@ -3,6 +3,7 @@
 import CrestLogo from './CrestLogo.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
+import { withBase } from '../utils/url';
 
 interface Props {
   active?: 'blog' | 'projects' | 'about';
@@ -16,7 +17,7 @@ const { active, backHref = '/', backLabel = ui.nav.backHome } = Astro.props;
 
 <header class="sub-header" transition:name="sub-header">
   <div class="sub-header__inner">
-    <a class="sub-header__brand" href={backHref}>
+    <a class="sub-header__brand" href={withBase(backHref)}>
       <span class="sub-header__crest" transition:name="sextans-crest">
         <CrestLogo size={26} variant="dual" />
       </span>
@@ -26,14 +27,14 @@ const { active, backHref = '/', backLabel = ui.nav.backHome } = Astro.props;
     </a>
 
     <nav class="sub-header__nav" aria-label="Main navigation">
-      <a href="/" class="sub-header__link">{ui.nav.sky}</a>
-      <a href="/blog/" class:list={['sub-header__link', { 'is-active': active === 'blog' }]}>
+      <a href={withBase('/')} class="sub-header__link">{ui.nav.sky}</a>
+      <a href={withBase('/blog/')} class:list={['sub-header__link', { 'is-active': active === 'blog' }]}>
         {ui.nav.archive}
       </a>
-      <a href="/projects/" class:list={['sub-header__link', { 'is-active': active === 'projects' }]}>
+      <a href={withBase('/projects/')} class:list={['sub-header__link', { 'is-active': active === 'projects' }]}>
         {ui.nav.projects}
       </a>
-      <a href="/about/" class:list={['sub-header__link', { 'is-active': active === 'about' }]}>
+      <a href={withBase('/about/')} class:list={['sub-header__link', { 'is-active': active === 'about' }]}>
         {ui.nav.about}
       </a>
     </nav>

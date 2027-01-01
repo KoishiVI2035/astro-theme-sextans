@@ -5,6 +5,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import CrestLogo from '../components/CrestLogo.astro';
 import config from '../../sextans.config';
 import { getUI } from '../i18n';
+import { withBase } from '../utils/url';
 
 const ui = getUI(config.site.lang);
 const eyebrow = config.site.subtitle ? `${config.site.subtitle} · ${ui.about.eyebrow}` : ui.about.eyebrow;
@@ -89,15 +90,15 @@ const eyebrow = config.site.subtitle ? `${config.site.subtitle} · ${ui.about.ey
         <div class="about-links">
           {config.profile.links.map((link) => (
             <a
-              href={link.href}
+              href={withBase(link.href)}
               target={link.external ? '_blank' : undefined}
               rel={link.external ? 'noopener noreferrer' : undefined}
             >
               {link.label}{link.external ? ' ↗' : ''}
             </a>
           ))}
-          <a href="/blog/">{ui.nav.archive} →</a>
-          <a href="/projects/">{ui.nav.projects} →</a>
+          <a href={withBase('/blog/')}>{ui.nav.archive} →</a>
+          <a href={withBase('/projects/')}>{ui.nav.projects} →</a>
         </div>
       </section>
     </div>

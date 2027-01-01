@@ -7,6 +7,7 @@ import CrestLogo from '../../components/CrestLogo.astro';
 import Comments from '../../components/Comments.astro';
 import config from '../../../sextans.config';
 import { getUI } from '../../i18n';
+import { withBase } from '../../utils/url';
 import { AFFINITIES, primaryPostAffinity } from '../../data/astrolabe';
 
 export async function getStaticPaths() {
@@ -82,12 +83,12 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
       </div>
 
       <footer class="article-colophon">
-        <a href="/blog/" class="colophon-link colophon-link--gold">{ui.article.backToArchive}</a>
+        <a href={withBase('/blog/')} class="colophon-link colophon-link--gold">{ui.article.backToArchive}</a>
         <div class="colophon-seal">
           <CrestLogo size={20} variant="mono" />
           <span>{config.site.title.toLowerCase()}</span>
         </div>
-        <a href="/" class="colophon-link">{ui.article.toHome}</a>
+        <a href={withBase('/')} class="colophon-link">{ui.article.toHome}</a>
       </footer>
 
       <Comments path={Astro.url.pathname} />
@@ -122,7 +123,7 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
           <ul class="aside-list">
             {otherPosts.map((other) => (
               <li>
-                <a href={`/blog/${other.id}/`}>
+                <a href={withBase(`/blog/${other.id}/`)}>
                   <span class="aside-list__title">{other.data.title}</span>
                   <span class="aside-list__date">{formatDate(other.data.pubDate)}</span>
                 </a>
@@ -135,9 +136,9 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
       <section class="aside-block">
         <h2 class="aside-block__title">{ui.article.shortcuts}</h2>
         <div class="aside-links">
-          <a href="/">{ui.article.backToSky}</a>
-          <a href="/blog/">{ui.article.allArchive(allPosts.length)}</a>
-          <a href="/projects/">{ui.article.forgeGallery}</a>
+          <a href={withBase('/')}>{ui.article.backToSky}</a>
+          <a href={withBase('/blog/')}>{ui.article.allArchive(allPosts.length)}</a>
+          <a href={withBase('/projects/')}>{ui.article.forgeGallery}</a>
         </div>
       </section>
     </aside>
