@@ -1,10 +1,12 @@
 # astro-theme-sextans
 
-[English](./README.md) | **简体中文**
-
-![Sextans — 午夜古金铜版画观星台与交互星盘](./public/og-default.png)
+[English](./README.md) | **简体中文** · **[在线 Demo ↗](https://koishivi2035.github.io/astro-theme-sextans/)**
 
 午夜古金铜版画观星台与交互星盘风格的 **Astro 7** 个人博客模板——零前端框架运行时、单文件 TypeScript 配置、支持自定义星座、3 轨程序化公转星历仪，内置中英双语切换。
+
+![Sextans 首页 — 交互式观星台双星座](./docs/preview-home.png)
+
+![Sextans 造物页 — 3 轨程序化公转星历仪](./docs/preview-orrery.png)
 
 ## 核心特性
 
@@ -109,7 +111,7 @@ draft: false
 
 ## 部署
 
-仓库内置 `netlify.toml`，可直接对接 Netlify、Cloudflare Pages、Vercel 或 GitHub Pages。`astro.config.ts` 会自动读取 `sextans.config.ts` 里的 `site.url`，也支持通过托管平台环境变量 `SITE_URL` 覆盖。
+仓库内置 `netlify.toml`，可直接对接 Netlify、Cloudflare Pages、Vercel 或 GitHub Pages。`astro.config.ts` 会自动读取 `sextans.config.ts` 里的 `site.url`（也可用 `SITE_URL` 环境变量覆盖）；若部署到 GitHub Pages 项目子路径（如 `https://<user>.github.io/<repo>/`），配置环境变量 `SITE_BASE=/<repo>` 即可全站路径自动适配。
 
 ## License
 

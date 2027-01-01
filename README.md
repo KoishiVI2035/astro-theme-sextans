@@ -1,10 +1,12 @@
 # astro-theme-sextans
 
-**English** | [简体中文](./README.zh-CN.md)
-
-![Sextans — Engraved Midnight Sky & Interactive Astrolabe](./public/og-default.png)
+**English** | [简体中文](./README.zh-CN.md) · **[Live Demo ↗](https://koishivi2035.github.io/astro-theme-sextans/)**
 
 An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro 7** — zero frontend framework runtime, single-file TypeScript configuration, DIY constellations, live 3-orbit project orrery, and built-in EN/ZH localization.
+
+![Sextans Homepage — Interactive Astrolabe](./docs/preview-home.png)
+
+![Sextans Forge — Live 3-Orbit Procedural Orrery](./docs/preview-orrery.png)
 
 ## Highlights
 
@@ -111,7 +113,7 @@ Copy `.env.example` to `.env` and set `PUBLIC_WALINE_URL` (or configure `comment
 
 ## Deployment
 
-Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. `astro.config.ts` automatically reads `site.url` from `sextans.config.ts` (and allows overriding it via the `SITE_URL` environment variable).
+Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. `astro.config.ts` automatically reads `site.url` from `sextans.config.ts` (overridable via `SITE_URL`), and supports subpath hosting (such as `https://<user>.github.io/<repo>/`) via `SITE_BASE=/<repo>`.
 
 ## License
 
