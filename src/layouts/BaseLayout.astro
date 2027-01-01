@@ -12,6 +12,10 @@ interface Props {
   description?: string;
   ogImage?: string;
   ogType?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
+  tags?: string[];
+  jsonLd?: Record<string, unknown>;
   hideFooter?: boolean;
   bodyClass?: string;
 }
@@ -21,6 +25,10 @@ const {
   description = config.site.description,
   ogImage = '/og-default.png',
   ogType = 'website',
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  jsonLd,
   hideFooter = false,
   bodyClass = '',
 } = Astro.props;
@@ -33,6 +41,14 @@ const fullTitle = title ? `${title} · ${config.site.title}` : baseTitle;
 const siteOrigin = Astro.site ?? config.site.url ?? Astro.url.origin;
 const canonicalURL = new URL(Astro.url.pathname, siteOrigin).href;
 const resolvedOgImage = new URL(withBase(ogImage), siteOrigin).href;
+const homeURL = new URL(withBase('/'), siteOrigin).href;
+const structuredData = jsonLd ?? {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: config.site.title,
+  description: config.site.description,
+  url: homeURL,
+};
 const starWarpEnabled = config.features.starWarp;
 const fontHref =
   config.site.lang === 'zh'
@@ -58,10 +74,19 @@ const fontHref =
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={resolvedOgImage} />
+    {ogType === 'article' && publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
+    {ogType === 'article' && modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime} />
+    )}
+    {ogType === 'article' &&
+      tags.map((tag) => <meta property="article:tag" content={tag} />)}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />

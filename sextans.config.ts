@@ -26,7 +26,7 @@ export default defineSextansConfig({
       { k: 'Theme', v: 'Sextans' },
     ],
     links: [
-      { label: 'GitHub', href: 'https://github.com', external: true },
+      { label: 'GitHub', href: 'https://github.com/KoishiVI2035/astro-theme-sextans', external: true },
       { label: 'RSS', href: '/rss.xml', external: false },
     ],
   },
@@ -83,8 +83,8 @@ export default defineSextansConfig({
         { label: 'Runtime', value: 'Node 20+ ESM · 0 deps' },
         { label: 'Output', value: 'ANSI table & --json' },
       ],
-      repoUrl: 'https://github.com',
-      repoLabel: 'example/ephemeris-cli',
+      repoUrl: 'https://github.com/KoishiVI2035/astro-theme-sextans',
+      repoLabel: 'KoishiVI2035/astro-theme-sextans',
       year: '2026',
     },
   ],
@@ -92,7 +92,7 @@ export default defineSextansConfig({
   about: {
     stack: [
       { item: 'Framework', solution: 'Astro 7 & MDX', href: 'https://astro.build' },
-      { item: 'Theme', solution: 'Sextans' },
+      { item: 'Theme', solution: 'Sextans', href: 'https://github.com/KoishiVI2035/astro-theme-sextans' },
       { item: 'Motion', solution: 'GSAP (DrawSVG) & ClientRouter', href: 'https://gsap.com' },
       { item: 'Comments', solution: 'Waline (optional)', href: 'https://waline.js.org' },
       { item: 'Hosting', solution: 'Netlify / Cloudflare Pages' },

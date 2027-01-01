@@ -28,6 +28,26 @@ const allPosts = (await getCollection('blog'))
 const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 5);
 const primaryAf = AFFINITIES[primaryPostAffinity(post)];
 const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+const siteOrigin = Astro.site ?? config.site.url ?? Astro.url.origin;
+const postUrl = new URL(Astro.url.pathname, siteOrigin).href;
+const postImage = new URL(withBase(post.data.ogImage ?? '/og-default.png'), siteOrigin).href;
+const postJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.pubDate.toISOString(),
+  dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
+  author: {
+    '@type': 'Person',
+    name: config.profile.name,
+    url: new URL(withBase('/about/'), siteOrigin).href,
+  },
+  url: postUrl,
+  mainEntityOfPage: postUrl,
+  image: postImage,
+  keywords: post.data.tags,
+};
 ---
 
 <BaseLayout
@@ -35,6 +55,10 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
   description={post.data.description}
   ogType="article"
   ogImage={post.data.ogImage}
+  publishedTime={post.data.pubDate.toISOString()}
+  modifiedTime={(post.data.updatedDate ?? post.data.pubDate).toISOString()}
+  tags={post.data.tags}
+  jsonLd={postJsonLd}
 >
   <SiteHeader active="blog" backHref="/blog/" backLabel={ui.nav.backArchive} />
 

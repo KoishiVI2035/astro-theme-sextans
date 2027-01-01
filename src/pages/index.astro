@@ -67,9 +67,29 @@ const clientPayload = JSON.stringify({
     mobileEmptyTitle: ui.home.mobileEmptyTitle,
   },
 });
+const siteOrigin = Astro.site ?? config.site.url ?? Astro.url.origin;
+const homeUrl = new URL(withBase('/'), siteOrigin).href;
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: config.site.title,
+      description: config.site.description,
+      url: homeUrl,
+    },
+    {
+      '@type': 'Person',
+      name: config.profile.name,
+      description: config.profile.bio,
+      url: new URL(withBase('/about/'), siteOrigin).href,
+      sameAs: config.profile.links.filter((l) => l.external).map((l) => l.href),
+    },
+  ],
+};
 ---
 
-<BaseLayout hideFooter={true} bodyClass="home-body">
+<BaseLayout hideFooter={true} bodyClass="home-body" jsonLd={homeJsonLd}>
   {
     config.features.intro && (
       <>
