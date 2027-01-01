@@ -1,6 +1,6 @@
 {
   "name": "astro-theme-sextans",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An engraved midnight-sky & interactive astrolabe blog theme for Astro 7 — zero frontend framework runtime, single-file config, EN/ZH i18n, and GSAP star-warp transitions.",
   "license": "MIT",
   "type": "module",

@@ -45,6 +45,10 @@ const DICTIONARY = {
     },
     article: {
       readTime: (m: number) => `${m} min read`,
+      updatedLabel: (d: string) => `Updated ${d}`,
+      olderPost: '← Older',
+      newerPost: 'Newer →',
+      lightboxAria: 'Image preview',
       sidenote: 'Sidenote',
       toc: 'On this page',
       copyCode: 'Copy',
@@ -156,6 +160,10 @@ const DICTIONARY = {
     },
     article: {
       readTime: (m: number) => `约 ${m} 分钟阅读`,
+      updatedLabel: (d: string) => `更新于 ${d}`,
+      olderPost: '← 上一篇',
+      newerPost: '下一篇 →',
+      lightboxAria: '图片预览',
       sidenote: '旁注',
       toc: '目录',
       copyCode: '复制',

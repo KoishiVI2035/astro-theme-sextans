@@ -6,6 +6,7 @@ import SiteHeader from '../../components/SiteHeader.astro';
 import config from '../../../sextans.config';
 import { getUI } from '../../i18n';
 import { withBase } from '../../utils/url';
+import { estimateReadingMinutes } from '../../utils/reading';
 import { AFFINITIES, AFFINITY_LIST, primaryPostAffinity, resolvePostAffinities } from '../../data/astrolabe';
 
 const ui = getUI(config.site.lang);
@@ -26,7 +27,7 @@ const enriched = posts.map((post) => {
     description: post.data.description,
     year,
     md,
-    minutes: post.data.minutes,
+    minutes: post.data.minutes ?? estimateReadingMinutes(post.body),
     tags: post.data.tags,
     affinities,
     primaryColor: primary.color,
@@ -178,6 +179,13 @@ const years = Array.from(new Set(enriched.map((p) => p.year))).sort((a, b) => b 
       });
 
       searchInput.addEventListener('input', applyFilter);
+
+      // Hydrate search filter when navigated from a clickable #tag link (/blog/?q=...)
+      const initialQ = new URLSearchParams(window.location.search).get('q');
+      if (initialQ) {
+        searchInput.value = initialQ;
+        applyFilter();
+      }
     }
 
     document.addEventListener('astro:page-load', initArchivePage);
