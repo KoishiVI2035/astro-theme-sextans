@@ -12,14 +12,11 @@ const ui = getUI(config.site.lang);
 {
   serverURL && (
     <section class="comments-section" id="comments" aria-label={ui.article.commentsTitle}>
-      <div class="comments-section__head">
-        <h2 class="comments-section__title">{ui.article.commentsTitle}</h2>
-        <span class="comments-section__sub">{ui.article.commentsSub}</span>
-      </div>
       <div
         id="waline"
         data-server={serverURL}
         data-path={path}
+        data-lang={ui.htmlLang}
         data-turnstile={turnstileKey}
         data-placeholder={ui.article.commentsPlaceholder}
         data-error={ui.article.commentsError}
@@ -47,7 +44,8 @@ const ui = getUI(config.site.lang);
             el: '#waline',
             serverURL: mount.dataset.server!,
             path: mount.dataset.path,
-            dark: true,
+            lang: mount.dataset.lang || 'en',
+            dark: false,
             turnstileKey: mount.dataset.turnstile || undefined,
             locale: {
               placeholder: mount.dataset.placeholder || 'Leave a note…',

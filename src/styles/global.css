@@ -704,49 +704,96 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   Waline Comments — Midnight Gold Theme Override
+   Waline v3 Comments — Midnight Gold Engraved Override
    ========================================================================== */
 
 .comments-section {
   margin-top: 56px;
-  padding-top: 28px;
+  padding-top: 32px;
   border-top: 1px solid var(--rule-gold);
 }
 
-.comments-section__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-
-.comments-section__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ink-strong);
-}
-
-.comments-section__sub {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--ink-dim);
-}
-
-:root {
+/* Scoped to #waline so specificity beats Waline v3's runtime :root variables */
+#waline,
+#waline[data-waline] {
   --waline-font-size: 15px;
+  --waline-white: #060b16;
+  --waline-light-grey: #7f91ad;
+  --waline-dark-grey: #aebcd2;
   --waline-theme-color: #e5c47c;
   --waline-active-color: #f3d796;
   --waline-color: #dedad0;
-  --waline-bgcolor: #0a1120;
-  --waline-bgcolor-light: #0e172a;
-  --waline-bgcolor-hover: #132038;
-  --waline-border-color: rgba(229, 196, 124, 0.2);
-  --waline-disable-bgcolor: #0a1120;
-  --waline-disable-color: #7f91ad;
+  --waline-bg-color: #0a1120;
+  --waline-bg-color-light: #0e172a;
+  --waline-bg-color-hover: #132038;
+  --waline-border-color: rgba(229, 196, 124, 0.22);
+  --waline-border: 1px solid rgba(229, 196, 124, 0.22);
+  --waline-disable-bg-color: #0a1120;
+  --waline-disable-color: #6b7d99;
+  --waline-code-bg-color: #070e1c;
   --waline-bq-color: rgba(229, 196, 124, 0.08);
-  --waline-info-bgcolor: #0e172a;
+  --waline-info-bg-color: #0e172a;
   --waline-info-color: #aebcd2;
+  --waline-badge-color: #e5c47c;
+  --waline-box-shadow: none;
+}
+
+#waline .wl-panel {
+  margin: 0;
+  border-radius: 0;
+  background: var(--bg-surface);
+  border: 1px solid rgba(229, 196, 124, 0.22);
+}
+
+#waline .wl-header {
+  border-bottom-color: rgba(229, 196, 124, 0.16);
+}
+
+#waline .wl-header input,
+#waline .wl-editor {
+  color: var(--ink-strong);
+  font-family: var(--font-serif);
+}
+
+#waline .wl-btn {
+  border-radius: 0;
+  border-color: rgba(229, 196, 124, 0.26);
+  color: var(--ink-muted);
+}
+
+#waline .wl-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+#waline .wl-btn.primary {
+  background: rgba(229, 196, 124, 0.14);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+#waline .wl-btn.primary:hover {
+  background: rgba(229, 196, 124, 0.26);
+  color: var(--ink-strong);
+}
+
+#waline .wl-meta-head {
+  padding: 18px 0 10px;
+}
+
+#waline .wl-count {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-strong);
+  letter-spacing: 0.06em;
+}
+
+#waline .wl-empty {
+  color: var(--ink-dim);
+  padding: 18px 0;
+}
+
+#waline .wl-power {
+  color: #556580;
+  opacity: 0.72;
 }
