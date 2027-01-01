@@ -35,7 +35,7 @@ function buildEdgeLines(graph: ConstellationGraph) {
 }
 
 function starFlarePath(x: number, y: number, r: number): string {
-  return `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Z`;
+  return `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`;
 }
 
 const notesEdges = buildEdgeLines(notes);
@@ -523,7 +523,7 @@ const clientPayload = JSON.stringify({
     }
 
     const flarePath = (x: number, y: number, r: number) =>
-      `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Z`;
+      `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`;
 
     let homeAbort: AbortController | null = null;
     let homeGsapCtx: gsap.Context | null = null;
