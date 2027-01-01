@@ -12,6 +12,7 @@ const ui = getUI(config.site.lang);
 {
   serverURL && (
     <section class="comments-section" id="comments" aria-label={ui.article.commentsTitle}>
+      <h2 class="comments-section__title">{ui.article.commentsTitle}</h2>
       <div
         id="waline"
         data-server={serverURL}

@@ -709,8 +709,16 @@ input:focus-visible {
 
 .comments-section {
   margin-top: 56px;
-  padding-top: 32px;
+  padding-top: 28px;
   border-top: 1px solid var(--rule-gold);
+}
+
+.comments-section__title {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink-strong);
 }
 
 /* Scoped to #waline so specificity beats Waline v3's runtime :root variables */
@@ -778,14 +786,21 @@ input:focus-visible {
 }
 
 #waline .wl-meta-head {
-  padding: 18px 0 10px;
+  padding: 16px 0 8px;
 }
 
+/* Hide Waline's duplicate "Comments/评论" label while keeping the numeric count when > 0 */
 #waline .wl-count {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--ink-strong);
-  letter-spacing: 0.06em;
+  font-size: 0;
+  line-height: 1;
+}
+
+#waline .wl-count .wl-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
 }
 
 #waline .wl-empty {
