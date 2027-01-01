@@ -46,6 +46,9 @@ const DICTIONARY = {
     article: {
       readTime: (m: number) => `${m} min read`,
       sidenote: 'Sidenote',
+      toc: 'On this page',
+      copyCode: 'Copy',
+      copiedCode: 'Copied',
       otherPosts: 'More from the sky',
       shortcuts: 'Navigation',
       backToSky: '← Return to astrolabe',
@@ -154,6 +157,9 @@ const DICTIONARY = {
     article: {
       readTime: (m: number) => `约 ${m} 分钟阅读`,
       sidenote: '旁注',
+      toc: '目录',
+      copyCode: '复制',
+      copiedCode: '已复制',
       otherPosts: '星盘中的其他文章',
       shortcuts: '快捷入口',
       backToSky: '← 返回全屏星图',

@@ -16,7 +16,9 @@ export async function getStaticPaths() {
 
 const ui = getUI(config.site.lang);
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = tocHeadings.length >= 3;
 
 const allPosts = (await getCollection('blog'))
   .filter((p) => !p.data.draft)
@@ -27,7 +29,12 @@ const primaryAf = AFFINITIES[primaryPostAffinity(post)];
 const formatDate = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogType="article"
+  ogImage={post.data.ogImage}
+>
   <SiteHeader active="blog" backHref="/blog/" backLabel={ui.nav.backArchive} />
 
   <div class="reading-shell">
@@ -66,7 +73,11 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
         </details>
       )}
 
-      <div class="prose">
+      <div
+        class="prose"
+        data-copy-label={ui.article.copyCode}
+        data-copied-label={ui.article.copiedCode}
+      >
         <Content />
       </div>
 
@@ -83,6 +94,21 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
     </article>
 
     <aside class="reading-aside" aria-label={ui.article.sidenote}>
+      {showToc && (
+        <nav class="aside-block aside-block--toc" aria-label={ui.article.toc}>
+          <h2 class="aside-block__title">{ui.article.toc}</h2>
+          <ul class="toc-list">
+            {tocHeadings.map((h) => (
+              <li class={h.depth === 3 ? 'toc-item toc-item--sub' : 'toc-item'}>
+                <a href={`#${h.slug}`} data-toc-link={h.slug}>
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
       {post.data.sidenote && (
         <section class="aside-block aside-block--note">
           <h2 class="aside-block__title">{ui.article.sidenote}</h2>
@@ -320,9 +346,129 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
         position: static;
       }
 
-      .aside-block--note {
+      .aside-block--note,
+      .aside-block--toc {
         display: none;
       }
     }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc-item a {
+      display: block;
+      padding: 4px 0 4px 12px;
+      margin-left: -1px;
+      border-left: 1.5px solid transparent;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-dim);
+    }
+
+    .toc-item--sub a {
+      padding-left: 22px;
+      font-size: 12.5px;
+    }
+
+    .toc-item a:hover,
+    .toc-item a.is-active {
+      color: var(--gold);
+      border-left-color: var(--gold);
+    }
+
+    .prose :global(pre) {
+      position: relative;
+    }
+
+    .prose :global(.code-copy-btn) {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      cursor: pointer;
+      padding: 3px 9px;
+      background: rgba(6, 11, 22, 0.85);
+      border: 1px solid rgba(229, 196, 124, 0.28);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transition: opacity 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .prose :global(pre:hover .code-copy-btn),
+    .prose :global(.code-copy-btn:focus-visible),
+    .prose :global(.code-copy-btn.is-copied) {
+      opacity: 1;
+    }
+
+    .prose :global(.code-copy-btn:hover),
+    .prose :global(.code-copy-btn.is-copied) {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
   </style>
+
+  <script>
+    function initArticleEnhancements() {
+      const prose = document.querySelector<HTMLElement>('.prose');
+      const copyText = prose?.dataset.copyLabel || 'Copy';
+      const copiedText = prose?.dataset.copiedLabel || 'Copied';
+
+      document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+        if (pre.querySelector('.code-copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = copyText;
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = copiedText;
+            btn.classList.add('is-copied');
+            window.setTimeout(() => {
+              btn.textContent = copyText;
+              btn.classList.remove('is-copied');
+            }, 1600);
+          } catch {
+            btn.textContent = '!';
+          }
+        });
+        pre.appendChild(btn);
+      });
+
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+      if (tocLinks.length === 0) return;
+
+      const headings = tocLinks
+        .map((a) => document.getElementById(a.dataset.tocLink || ''))
+        .filter((el): el is HTMLElement => Boolean(el));
+      if (headings.length === 0) return;
+
+      const setActive = (slug: string) => {
+        tocLinks.forEach((a) => a.classList.toggle('is-active', a.dataset.tocLink === slug));
+      };
+      setActive(headings[0].id);
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          const hit = entries.find((e) => e.isIntersecting);
+          if (hit?.target?.id) setActive(hit.target.id);
+        },
+        { rootMargin: '-84px 0px -68% 0px', threshold: 0 },
+      );
+      headings.forEach((h) => io.observe(h));
+      document.addEventListener('astro:before-swap', () => io.disconnect(), { once: true });
+    }
+
+    document.addEventListener('astro:page-load', initArticleEnhancements);
+  </script>
 </BaseLayout>

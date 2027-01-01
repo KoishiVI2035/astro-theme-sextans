@@ -9,6 +9,8 @@ import { getUI } from '../i18n';
 interface Props {
   title?: string;
   description?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
   hideFooter?: boolean;
   bodyClass?: string;
 }
@@ -16,6 +18,8 @@ interface Props {
 const {
   title,
   description = config.site.description,
+  ogImage = '/og-default.png',
+  ogType = 'website',
   hideFooter = false,
   bodyClass = '',
 } = Astro.props;
@@ -25,8 +29,14 @@ const baseTitle = config.site.subtitle
   ? `${config.site.title} · ${config.site.subtitle}`
   : config.site.title;
 const fullTitle = title ? `${title} · ${config.site.title}` : baseTitle;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? config.site.url ?? Astro.url.origin).href;
+const siteOrigin = Astro.site ?? config.site.url ?? Astro.url.origin;
+const canonicalURL = new URL(Astro.url.pathname, siteOrigin).href;
+const resolvedOgImage = new URL(ogImage, siteOrigin).href;
 const starWarpEnabled = config.features.starWarp;
+const fontHref =
+  config.site.lang === 'zh'
+    ? 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap'
+    : 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap';
 ---
 
 <!doctype html>
@@ -40,16 +50,25 @@ const starWarpEnabled = config.features.starWarp;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
 
+    <!-- Open Graph & Twitter Card -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={config.site.title} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={resolvedOgImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={config.site.title} href="/rss.xml" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href={fontHref} rel="stylesheet" />
 
     <ClientRouter />
   </head>

@@ -2,16 +2,19 @@
 
 [English](./README.md) | **简体中文**
 
-午夜古金铜版画观星台与交互星盘风格的 **Astro 7** 个人博客模板——零前端框架运行时、单文件 TypeScript 配置、支持自定义星座，内置中英双语切换。
+![Sextans — 午夜古金铜版画观星台与交互星盘](./public/og-default.png)
+
+午夜古金铜版画观星台与交互星盘风格的 **Astro 7** 个人博客模板——零前端框架运行时、单文件 TypeScript 配置、支持自定义星座、3 轨程序化公转星历仪，内置中英双语切换。
 
 ## 核心特性
 
 - **交互式双星座首页**：左右两座 SVG 星座由本地 Markdown/MDX 文章与项目自动驱动点亮，未点亮星槽呈现镂空轮廓，支持悬停联动定位。
+- **3 轨程序化公转星历仪（`/projects/`）**：无需手绘单个项目 Logo，项目自动分布在最多 3 条同心星轨（封顶 9 颗在轨行星，超出项自动收纳至可展开目录），具备差速公转、悬停阻尼减速、键盘 `← / →` 切星以及超过 4 项时自动浮出的星盘联动分类筛选。
 - **内置预设 + 自由 DIY 星座**：自带 6 组经典星座预设（`cassiopeia` 仙后座、`dipper` 北斗七星、`lyra` 天琴座、`cygnus` 天鹅座、`delphinus` 海豚座、`sextans` 六分仪座），也支持用简单的 `0..100` 平面坐标自由绘制任意星座。
 - **移动端竖屏望远镜**：900px 以下自动降级为单星座望远镜视口，移动端坐标自动由桌面端换算，无需维护两份坐标。
-- **零前端框架运行时**：纯 Astro + 语义化 CSS + SVG，搭配 Astro 7 `ClientRouter`、零待机 CPU 的星轨转场 `<canvas>` 与 GSAP `DrawSVG` 动效。
-- **单文件集中配置（`sextans.config.ts`）**：由 `defineSextansConfig()` 提供完整 TypeScript 类型提示，一处修改站点信息、`'en' | 'zh'` 界面语言、星座形状、开源项目、`/about/` 技术选型表与更新日志、动效开关及可选 Waline 评论。
-- **安静的长文阅读体验**：单栏衬线正文排版、桌面端右侧旁注、MDX `<Callout />` 提示块、RSS、Sitemap 与即时归档检索。
+- **零前端框架运行时**：纯 Astro + 语义化 CSS + SVG，搭配 Astro 7 `ClientRouter`、零待机 CPU 的星轨转场 `<canvas>`、GSAP `DrawSVG` 动效，并按语言分流字体加载（英文站加载轻量 `Newsreader`，中文站加载 `Noto Serif SC`）。
+- **真正单文件集中配置（`sextans.config.ts`）**：`astro.config.ts` 直接读取 `sextans.config.ts` 中的 `site.url`，自动贯通规范链接、Sitemap、RSS 与 Open Graph / Twitter Card 社交分享卡片（自带 `public/og-default.png`，支持文章级 `ogImage`）。
+- **安静的长文阅读体验**：单栏衬线正文排版、桌面端右侧旁注、长文自动目录（`>= 3` 个标题时自动浮出）、代码块一键复制、MDX `<Callout />` 提示块、即时归档检索与深夜古金覆写的 Waline v3 评论区。
 
 ## 快速开始
 
@@ -86,6 +89,7 @@ minutes: 4
 affinity: notes   # 'notes'（左星座）或 'forge'（右星座）
 featured: true    # 优先置顶在首页主星位置
 sidenote: '可选：桌面端显示在右侧的旁注文字。'
+ogImage: '/og-default.png' # 可选：文章专属社交分享封面图
 draft: false
 ---
 ```
@@ -105,7 +109,7 @@ draft: false
 
 ## 部署
 
-仓库内置 `netlify.toml`，可直接对接 Netlify、Cloudflare Pages、Vercel 或 GitHub Pages。部署时在托管平台环境变量中配置 `SITE_URL`，用于生成规范链接（canonical）、RSS 与 Sitemap。
+仓库内置 `netlify.toml`，可直接对接 Netlify、Cloudflare Pages、Vercel 或 GitHub Pages。`astro.config.ts` 会自动读取 `sextans.config.ts` 里的 `site.url`，也支持通过托管平台环境变量 `SITE_URL` 覆盖。
 
 ## License
 

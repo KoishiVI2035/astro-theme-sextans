@@ -18,6 +18,8 @@ const blog = defineCollection({
     featured: z.boolean().optional(),
     /** Optional margin sidenote displayed beside the article on desktop and inline on mobile. */
     sidenote: z.string().optional(),
+    /** Optional custom Open Graph image path or URL for social cards. */
+    ogImage: z.string().optional(),
   }),
 });
 

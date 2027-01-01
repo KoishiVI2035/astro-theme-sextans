@@ -2,16 +2,19 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro 7** — zero frontend framework runtime, single-file TypeScript configuration, DIY constellations, and built-in EN/ZH localization.
+![Sextans — Engraved Midnight Sky & Interactive Astrolabe](./public/og-default.png)
+
+An engraved midnight-sky & interactive astrolabe personal blog theme for **Astro 7** — zero frontend framework runtime, single-file TypeScript configuration, DIY constellations, live 3-orbit project orrery, and built-in EN/ZH localization.
 
 ## Highlights
 
 - **Interactive Astrolabe Homepage**: Two sculpted SVG constellations (*Notes* & *Forge*) driven automatically by your Markdown/MDX posts and projects, with hollow dormant star sockets and hover-to-link highlighting.
+- **Live 3-Orbit Procedural Orrery (`/projects/`)**: Zero manual project logos — planets distribute automatically across up to 3 concentric rings (capped at 9 on-orbit bodies, older items archived cleanly in the expandable directory) with differential revolution, hover braking, keyboard `← / →` stepping, and auto-shown category filtering (`> 4` items).
 - **Presets & DIY Constellations**: Pick from 6 built-in classical constellations (`cassiopeia`, `dipper`, `lyra`, `cygnus`, `delphinus`, `sextans`) or plot your own custom `stars` & `edges` on a simple `0..100` grid.
 - **Responsive Mobile Telescope**: Clean vertical single-constellation viewport below `900px` with tap-to-focus stars (auto-projected from desktop coordinates).
-- **Zero Frontend Framework Runtime**: Pure Astro + semantic CSS + SVG, paired with Astro 7 `ClientRouter`, zero-idle-CPU star-streak `<canvas>`, and GSAP `DrawSVG` choreography.
-- **Single-File Configuration (`sextans.config.ts`)**: Strongly typed with `defineSextansConfig()` — customize branding, `en` / `zh` UI language, constellations, projects, `/about/` stack table, changelog, and optional Waline comments in one place.
-- **Editorial Reading Experience**: Calm single-column serif typography, margin sidenotes, MDX `<Callout />` blocks, RSS feed, sitemap, and instant client-side archive search.
+- **Zero Frontend Framework Runtime**: Pure Astro + semantic CSS + SVG, paired with Astro 7 `ClientRouter`, zero-idle-CPU star-streak `<canvas>`, GSAP `DrawSVG` choreography, and locale-aware font loading (`Newsreader` for `en`, `Noto Serif SC` for `zh`).
+- **Single-File Configuration (`sextans.config.ts`)**: Strongly typed with `defineSextansConfig()` — `site.url` feeds directly into `astro.config.ts` for canonical links, sitemap, RSS, and Open Graph / Twitter Cards (`public/og-default.png` + optional per-post `ogImage`).
+- **Editorial Reading Experience**: Calm single-column serif typography, margin sidenotes, auto-threshold TOC (`>= 3` headings), one-click code block copy, MDX `<Callout />` blocks, instant archive search, and optional Waline v3 comments styled in midnight gold.
 
 ## Quickstart
 
@@ -88,6 +91,7 @@ minutes: 4
 affinity: notes   # 'notes' (left constellation) or 'forge' (right constellation)
 featured: true    # pin near the head of the constellation
 sidenote: 'Optional margin note shown beside desktop articles.'
+ogImage: '/og-default.png' # optional custom social card image
 draft: false
 ---
 ```
@@ -107,7 +111,7 @@ Copy `.env.example` to `.env` and set `PUBLIC_WALINE_URL` (or configure `comment
 
 ## Deployment
 
-Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. Set `SITE_URL` in your hosting environment variables for canonical links, RSS, and sitemap generation.
+Includes `netlify.toml` for zero-config Netlify deployment, and works equally well on Cloudflare Pages, Vercel, or GitHub Pages. `astro.config.ts` automatically reads `site.url` from `sextans.config.ts` (and allows overriding it via the `SITE_URL` environment variable).
 
 ## License
 

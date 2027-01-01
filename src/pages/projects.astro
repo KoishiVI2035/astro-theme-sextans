@@ -109,7 +109,7 @@ const clientPayload = {
     onOrbit: p.onOrbit,
     orbital: p.orbital,
   })),
-  showAllLabels: onOrbitSlice.length <= 4,
+  showAllLabels: false,
   labels: {
     allBtn: ui.projects.allBtn(enrichedProjects.length),
     closeIndexBtn: ui.projects.closeIndexBtn,
@@ -814,7 +814,7 @@ const clientPayload = {
           node.core.setAttribute('fill', isSel || isHov ? '#ffffff' : node.orb.color);
           node.nameText.setAttribute('fill', isSel || isHov ? '#f6f2ea' : '#9aaac4');
 
-          const showLabel = matches && (payload.showAllLabels || isSel || isHov);
+          const showLabel = matches && isHov;
           node.labelGroup.classList.toggle('is-visible', showLabel);
         });
 

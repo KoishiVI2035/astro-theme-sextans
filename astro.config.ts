@@ -1,8 +1,8 @@
-// @ts-check
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import rehypeExternalLinks from 'rehype-external-links';
+import sextansConfig from './sextans.config';
 
 try {
   process.loadEnvFile?.();
@@ -10,7 +10,7 @@ try {
   // .env is optional
 }
 
-const SITE_URL = process.env.SITE_URL || 'https://example.com';
+const SITE_URL = process.env.SITE_URL || sextansConfig.site.url || 'https://example.com';
 
 export default defineConfig({
   site: SITE_URL,
